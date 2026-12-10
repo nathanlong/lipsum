@@ -1,0 +1,568 @@
+/*
+ * Materials (spec/design.md → Materials, Anatomy).
+ * Pure CSS gradients plus the two grain tiles. One light source, top left:
+ * raised parts get a highlight on their top-left edge and cast a shadow
+ * down-right; recessed parts are shaded on their inner top edge.
+ * Animate only transform/opacity (and box-shadow on small parts).
+ */
+
+/* ── Chassis: anodized aluminum plate ─────────────────────────────────── */
+
+.chassis {
+  position: relative;
+  border-radius: var(--radius-chassis);
+  color: var(--ink);
+  background:
+    /* Both tiles at native device pixels: dark specks plus a faint light
+       sparkle. Their 174 / 200px periods only realign every 8,700px. */
+    var(--grain-dark) 0 0 / var(--grain-dark-size),
+    var(--grain-light) 37px 53px / var(--grain-light-size),
+    radial-gradient(120% 80% at 20% 0%, var(--sheen), transparent 60%),
+    linear-gradient(160deg, var(--metal-hi), var(--metal-lo));
+  box-shadow:
+    inset 0 1px 0 var(--bevel-hi),
+    inset 0 -1px 0 var(--bevel-lo),
+    0 30px 60px -20px var(--cast),
+    0 2px 4px var(--drop);
+}
+
+/* Screw heads, one per corner (decorative). */
+.screw {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background:
+    linear-gradient(var(--angle, 35deg), transparent 42%, var(--bevel-lo) 42% 58%, transparent 58%),
+    radial-gradient(circle at 35% 30%, var(--metal-hi), var(--metal-lo) 70%);
+  box-shadow:
+    inset 0 -1px 1px var(--bevel-lo),
+    0 1px 0 var(--bevel-hi);
+  transition: transform 400ms ease-in-out;
+}
+
+.screw--tl {
+  top: 12px;
+  left: 12px;
+}
+
+.screw--tr {
+  top: 12px;
+  right: 12px;
+  --angle: 110deg;
+}
+
+.screw--bl {
+  bottom: 12px;
+  left: 12px;
+  --angle: 70deg;
+}
+
+.screw--br {
+  bottom: 12px;
+  right: 12px;
+  --angle: 150deg;
+}
+
+/* ── Silkscreen printing ──────────────────────────────────────────────── */
+
+.silk {
+  font-family: var(--font-silk);
+  font-weight: 400;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: lowercase;
+  color: var(--ink-silk);
+}
+
+.wordmark {
+  font-family: var(--font-silk);
+  font-weight: 300;
+  font-size: 26px;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  color: var(--ink);
+  margin: 0;
+}
+
+/* ── Tray: a recessed well that holds a group of keys ─────────────────── */
+
+.tray {
+  display: grid;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius-tray);
+  background: var(--tray-floor);
+  box-shadow:
+    inset 0 2px 4px var(--tray-shade),
+    /* the chassis lip around the well: shaded above, lit below */ 0 -1px 0 var(--bevel-lo),
+    0 1px 0 var(--bevel-hi);
+}
+
+/* ── Key = a flat tile filling its tray cell, with a raised cap ────────── */
+
+.key {
+  /* reset */
+  appearance: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: var(--ink);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+
+  position: relative;
+  display: grid;
+  place-items: center;
+  border-radius: calc(var(--radius-tray) - 3px);
+  background:
+    var(--grain-surface) 0 0 / var(--grain-surface-size),
+    linear-gradient(160deg, var(--tile-hi), var(--tile-lo));
+  box-shadow:
+    inset 1px 1px 0 var(--tile-rim),
+    inset -1px -1px 0 var(--tile-shade);
+  transition:
+    transform var(--release),
+    box-shadow var(--release);
+}
+
+.key:hover,
+.key.is-hover {
+  background:
+    var(--grain-surface) 0 0 / var(--grain-surface-size),
+    linear-gradient(160deg, color-mix(in oklab, var(--tile-hi), white 5%), var(--tile-lo));
+}
+
+/*
+ * The raised cap. Two parts, like a molded keycap:
+ *   .key__cap          the beveled side wall (light top-left → dark bottom-right)
+ *   .key__cap::before  the top face, inset from the wall and slightly dished
+ * Wall and face never move independently: the whole key presses as one
+ * rigid part (see "Pressed" below).
+ */
+.key__cap {
+  --wall: 3px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--cap-w, 60%);
+  height: var(--cap-h, 60%);
+  border-radius: var(--cap-radius, 999px);
+  color: var(--ink);
+  background: linear-gradient(135deg, var(--cap-wall-hi), var(--cap-lo) 55%, var(--cap-wall-lo));
+  box-shadow:
+    inset 0 1px 0 var(--cap-rim),
+    var(--cap-shadow);
+  transition: box-shadow var(--release);
+  pointer-events: none;
+}
+
+.key__cap::before {
+  content: '';
+  position: absolute;
+  inset: var(--wall);
+  border-radius: inherit;
+  background:
+    var(--grain-surface) 0 0 / var(--grain-surface-size),
+    radial-gradient(110% 110% at 35% 30%, var(--cap-hi), var(--cap-lo));
+  /* Rounded shoulders out into the wall; dished inside (shaded just inside
+     the top-left edge, a glint inside the bottom-right). */
+  box-shadow:
+    -1px -1px calc(var(--wall) + 1px) var(--face-shoulder-hi),
+    1px 1.5px calc(var(--wall) + 1px) var(--face-shoulder-lo),
+    inset 1px 1.5px 2px var(--face-dish),
+    inset -1px -1px 1px var(--face-glint);
+}
+
+/* Anything printed on the cap (icons) sits on the face. */
+.key__cap > * {
+  position: relative;
+  z-index: 1;
+}
+
+/*
+ * Lit: only the face lights up, like a backlit insert. The wall (bevel), its
+ * shoulders and the cap's shadow stay exactly as at rest, and no glow spills
+ * outside the cap.
+ */
+.key[aria-selected='true'] .key__cap::before,
+.key.is-lit .key__cap::before {
+  background:
+    radial-gradient(90% 90% at 40% 30%, color-mix(in oklab, var(--accent), white 14%), transparent),
+    var(--accent);
+  box-shadow:
+    -1px -1px calc(var(--wall) + 1px) var(--face-shoulder-hi),
+    1px 1.5px calc(var(--wall) + 1px) var(--face-shoulder-lo),
+    inset 0 0 6px color-mix(in oklab, var(--accent), white 30%),
+    inset 1px 1.5px 2px rgb(0 0 0 / 0.12);
+}
+
+/* The last lit key carries a notch, so selection isn't color alone. */
+.key.is-end .key__cap::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  right: max(8px, 14%);
+  width: 3px;
+  height: min(50%, 14px);
+  min-height: 6px;
+  translate: 0 -50%;
+  border-radius: 2px;
+  background: var(--on-accent);
+}
+
+/*
+ * Pressed: the key is one rigid part. Tile, wall and face all move together
+ * down into the tray: seen from above it drops 1px and shrinks slightly
+ * (further away) and its edge highlight dims. The cap keeps its own shadow,
+ * because the cap is no closer to its tile than before.
+ */
+.key:active,
+.key[data-pressed],
+.key.is-pressed {
+  transform: translateY(1px) scale(0.98);
+  transition:
+    transform var(--press),
+    box-shadow var(--press);
+  box-shadow:
+    inset 1px 1px 0 var(--tile-shade),
+    inset 0 0 6px var(--tile-shade);
+}
+
+/* Focus ring sits *inside* the tile: the gaps between tiles are only 2px of
+   dark tray floor, where an outside ring would disappear. */
+.key:focus-visible,
+.key.is-focus {
+  outline: 2px solid var(--focus);
+  outline-offset: -5px;
+}
+
+.key:disabled,
+.key[aria-disabled='true'] {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.key:disabled {
+  transform: none;
+}
+
+/* Variants (tile size, cap shape). Caps nearly fill their tiles: chunky. */
+
+.key--word {
+  aspect-ratio: 1;
+  --cap-w: 64%;
+  --cap-h: 64%;
+}
+
+.key--sentence {
+  height: 32px;
+  --cap-w: calc(100% - 14px);
+  --cap-h: 18px;
+}
+
+.key--sentence .key__cap {
+  --wall: 2px;
+}
+
+.key--paragraph {
+  height: 56px;
+  --cap-w: calc(100% - 16px);
+  --cap-h: calc(100% - 14px);
+}
+
+.key--paragraph .key__cap {
+  --wall: 6px;
+}
+
+.key--icon {
+  width: 48px;
+  height: 48px;
+  --cap-w: 34px;
+  --cap-h: 34px;
+}
+
+.key--icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Copy: same cap as every key (rest-colored bevel), with an always-lit accent face. */
+.key--copy {
+  width: 64px;
+  height: 64px;
+  --cap-w: 44px;
+  --cap-h: 44px;
+}
+
+.key--copy .key__cap::before {
+  background:
+    radial-gradient(90% 90% at 40% 30%, color-mix(in oklab, var(--accent), white 14%), transparent),
+    var(--accent);
+  box-shadow:
+    -1px -1px calc(var(--wall) + 1px) var(--face-shoulder-hi),
+    1px 1.5px calc(var(--wall) + 1px) var(--face-shoulder-lo),
+    inset 0 0 6px color-mix(in oklab, var(--accent), white 30%),
+    inset 1px 1.5px 2px rgb(0 0 0 / 0.12);
+}
+
+/* ── Display: inset black glass ───────────────────────────────────────── */
+
+.display {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  padding: 0 14px;
+  border-radius: var(--radius-display);
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: 22px;
+  line-height: 1;
+  color: var(--display-ink);
+  text-transform: uppercase;
+  background:
+    var(--grain-light) 0 0 / var(--grain-light-size),
+    linear-gradient(170deg, rgb(255 255 255 / 0.07), transparent 40%),
+    var(--display-bg);
+  box-shadow:
+    inset 0 2px 6px rgb(0 0 0 / 0.8),
+    0 -1px 0 var(--bevel-lo),
+    0 1px 0 var(--bevel-hi);
+}
+
+.display__text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: clip;
+}
+
+.display__dim {
+  color: var(--display-dim);
+}
+
+/* Inverted counter tag, e.g. "S 03". */
+.display__tag {
+  flex: none;
+  padding: 3px 5px 2px;
+  border-radius: 3px;
+  font-size: 11px;
+  background: var(--display-ink);
+  color: var(--display-bg);
+}
+
+/* Confirmations need the full width ("COPIED 4 PARAGRAPHS ✓"). */
+.display[data-state='copied'] .display__tag {
+  display: none;
+}
+
+.display__check {
+  width: 0.8em;
+  height: 0.8em;
+  margin-left: 0.3em;
+  vertical-align: -0.05em;
+  fill: currentColor;
+}
+
+/* Idle ticker: slow marquee of lorem ipsum (decorative, aria-hidden). */
+.display__ticker {
+  display: inline-block;
+  white-space: nowrap;
+  padding-left: 100%;
+  animation: ticker 18s linear infinite;
+}
+
+@keyframes ticker {
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+/* ── Slide switch (Text | Data tabs) ──────────────────────────────────── */
+
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* The track is a small recessed slot; the thumb is a raised cap. */
+.switch__track {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: 44px;
+  height: 20px;
+  padding: 2px;
+  border-radius: 10px;
+  background: var(--tray-floor);
+  box-shadow:
+    inset 0 2px 3px var(--tray-shade),
+    0 -1px 0 var(--bevel-lo),
+    0 1px 0 var(--bevel-hi);
+}
+
+.switch__thumb {
+  grid-column: 1;
+  grid-row: 1;
+  width: 20px;
+  height: 16px;
+  border-radius: 8px;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 3px, var(--cap-shade) 3px 4px) center / 9px 8px
+    no-repeat,
+    radial-gradient(120% 120% at 30% 20%, var(--cap-hi), var(--cap-lo));
+  box-shadow:
+    inset 0 1px 0 var(--cap-rim),
+    var(--cap-shadow-pressed);
+  transition: transform var(--release);
+}
+
+.switch[data-value='2'] .switch__thumb {
+  transform: translateX(20px);
+}
+
+.switch__option {
+  appearance: none;
+  border: 0;
+  background: none;
+  padding: 4px 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.switch__option:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+/* LED next to each label: lit on the active one. */
+.led {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--metal-lo), black 30%);
+  box-shadow: inset 0 1px 1px rgb(0 0 0 / 0.4);
+}
+
+[aria-selected='true'] > .led,
+.led.is-on {
+  background: var(--accent);
+  box-shadow:
+    0 0 4px var(--accent),
+    inset 0 -1px 1px rgb(0 0 0 / 0.25);
+}
+
+/* ── Knurled rotary knob (Data tab: shuffle) ──────────────────────────── */
+
+.knob {
+  appearance: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, var(--cap-hi) 0deg 4deg, var(--cap-lo) 4deg 8deg);
+  box-shadow:
+    inset 0 1px 0 var(--cap-rim),
+    var(--cap-shadow);
+  rotate: var(--turn, 0deg);
+  transition: rotate 360ms steps(4, end);
+}
+
+/* Smooth cap with an indicator line. */
+.knob::after {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  border-radius: 50%;
+  background:
+    linear-gradient(var(--ink), var(--ink)) 50% 2px / 2px 9px no-repeat,
+    radial-gradient(circle at 35% 30%, var(--cap-hi), var(--cap-lo));
+  box-shadow:
+    inset 0 1px 0 var(--cap-rim),
+    var(--cap-shadow-pressed);
+}
+
+.knob:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* ── Preferences: user and OS settings ────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  .key,
+  .key__cap,
+  .switch__thumb,
+  .knob,
+  .screw {
+    transition: none;
+  }
+
+  .display__ticker {
+    animation: none;
+    padding-left: 0;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .key {
+    box-shadow: inset 0 0 0 2px var(--tray-floor);
+  }
+
+  .key[aria-selected='true'] .key__cap::before,
+  .key.is-lit .key__cap::before {
+    background: var(--accent);
+  }
+}
+
+@media (forced-colors: active) {
+  .key,
+  .knob,
+  .switch__track,
+  .switch__thumb {
+    border: 1px solid ButtonText;
+  }
+
+  .key__cap {
+    border: 1px solid ButtonText;
+  }
+
+  .key[aria-selected='true'] .key__cap,
+  .key[aria-selected='true'] .key__cap::before,
+  .key.is-lit .key__cap,
+  .key.is-lit .key__cap::before,
+  .led.is-on,
+  [aria-selected='true'] > .led {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+
+  .key.is-end .key__cap::after {
+    background: HighlightText;
+    forced-color-adjust: none;
+  }
+
+  .key:focus-visible,
+  .knob:focus-visible,
+  .switch__option:focus-visible {
+    outline-color: CanvasText;
+  }
+
+  .tray,
+  .display {
+    border: 1px solid CanvasText;
+  }
+}

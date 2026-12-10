@@ -1,0 +1,137 @@
+/* Bench page layout only. Not shipped. */
+
+#bench {
+  padding: 32px;
+  display: grid;
+  gap: 24px;
+}
+
+.bench-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 24px;
+}
+
+.bench-accents {
+  display: flex;
+  gap: 14px;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.bench-accents legend {
+  float: left;
+  margin-right: 10px;
+}
+
+.bench-panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(560px, 1fr));
+  gap: 24px;
+}
+
+.bench-panel {
+  min-width: 0;
+  background: var(--table);
+  color: var(--ink);
+  border-radius: 16px;
+  padding: 28px;
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+
+.bench-h {
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  font-size: 22px;
+  margin: 0;
+}
+
+.bench-h3 {
+  font-family: var(--font-silk);
+  font-weight: 400;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  margin: 18px 0 0;
+}
+
+.bench-device {
+  display: grid;
+  place-items: center;
+  padding: 24px 0 40px;
+}
+
+.bench-surface {
+  padding: 22px;
+  overflow-x: auto;
+}
+
+.bench-matrix {
+  border-collapse: separate;
+  border-spacing: 6px 14px;
+  margin-inline: auto;
+}
+
+.bench-matrix th {
+  text-align: left;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.bench-cell {
+  margin-inline: auto;
+}
+
+.bench-cell--key--word {
+  width: 52px;
+}
+
+.bench-cell--key--sentence,
+.bench-cell--key--paragraph {
+  width: 84px;
+}
+
+.bench-displays {
+  display: grid;
+  /* 336px = the device's real display width (384 - 2 × 24 padding). */
+  grid-template-columns: repeat(auto-fill, 336px);
+  justify-content: center;
+  gap: 14px;
+}
+
+.bench-caption {
+  margin: 0 0 6px;
+  font-size: 10px;
+}
+
+.bench-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 28px;
+  align-items: end;
+}
+
+.bench-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.bench-table th,
+.bench-table td {
+  text-align: left;
+  padding: 5px 8px;
+  border-bottom: 1px solid color-mix(in oklab, var(--ink), transparent 85%);
+}
+
+.bench-table td:nth-child(2) {
+  font-family: var(--font-display);
+}
+
+.bench-fail {
+  background: color-mix(in oklab, red, transparent 80%);
+  font-weight: 500;
+}

@@ -1,0 +1,37 @@
+/*
+ * Self-hosted, Latin-subset fonts (spec/design.md → Typography). Both are SIL OFL 1.1;
+ * licenses sit next to the files in src/assets/fonts/.
+ *
+ * Departure Mono has no ✓ glyph: the display draws its check as an SVG.
+ */
+
+@font-face {
+  font-family: 'Jost';
+  src: url('../assets/fonts/jost-300-500.woff2') format('woff2');
+  font-weight: 300 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Departure Mono';
+  src: url('../assets/fonts/departure-mono.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Metric-adjusted fallbacks keep layout steady while the real fonts load. */
+@font-face {
+  font-family: 'Jost Fallback';
+  src: local('Futura'), local('Avenir Next'), local('Helvetica Neue'), local('Arial');
+  size-adjust: 96%;
+  ascent-override: 107%;
+  descent-override: 37%;
+}
+
+@font-face {
+  font-family: 'Departure Mono Fallback';
+  src: local('Menlo'), local('Consolas'), local('Courier New');
+  size-adjust: 92%;
+}

@@ -37,10 +37,12 @@ There are no runtime dependencies (in particular, no Faker; see data.md). The in
 │   │   ├── names.ts, places.ts, company.ts, …   # curated word lists
 │   │   ├── generators.ts  # pure: makePerson, makeAddress, single-value types
 │   │   └── data-list.ts   # DOM: preview rows, click-to-copy
-│   ├── styles/          # tokens.css, materials.css, components.css (see design.md)
+│   ├── icons.ts         # inline SVG pictograms (settings, pixel check)
+│   ├── bench/           # dev-only bench script, styles, contrast math + required pairs
+│   ├── styles/          # main.css → fonts, tokens, base, materials, components (see design.md)
 │   └── assets/
 │       ├── textures/    # grain-dark.webp, grain-light.webp
-│       └── fonts/       # self-hosted WOFF2 subsets
+│       └── fonts/       # self-hosted WOFF2 subsets + their OFL licenses
 ├── public/
 │   └── icons/           # PWA icons (192, 512, maskable), favicon.svg
 ├── tests/               # Vitest unit tests (*.test.ts)

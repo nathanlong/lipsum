@@ -50,7 +50,7 @@ One click copies one value. Each type is a row that shows its label and a **prev
 ### Keyboard & screen readers
 
 - The rows are native `<button>`s in a list, with one tab stop and a roving `tabindex`. **Up/Down** move between rows; **Home/End** go to the first/last row. **Enter/Space** copies (native button activation).
-- **R** regenerates the focused row's value without copying it. It's active only while focus is in the list, which satisfies WCAG 2.1.4 (character key shortcuts). The display shows the hint `R: new value` while a row has focus.
+- **R** regenerates the focused row's value without copying it. It's active only while focus is in the list, which satisfies WCAG 2.1.4 (character key shortcuts). The display tag shows the hint `R new` while a row has focus (short enough to fit next to `COPY FULL ADDRESS`).
 - Each row's accessible name is the type and the value ("Email, maria.alvarez@example.com"). After a copy, the shared `role="status"` region announces "Copied email". The row then gets a new value, which is read the next time the row is focused.
 - The section headings ("Person & contact", "Address") are real headings (`<h3>`), so screen-reader users can jump between them.
 

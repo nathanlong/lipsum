@@ -1,0 +1,203 @@
+/*
+ * Design tokens (spec/design.md → Tokens).
+ *
+ * Every color is `light-dark(silver, graphite)`. The theme is chosen by
+ * `color-scheme`, which any element can set through `data-theme`, so the
+ * bench can show both themes side by side. `system` (no data-theme) follows
+ * the OS.
+ *
+ * Contrast ratios for these values are listed in the spec and measured live
+ * on bench.html. Keep both in sync when changing a value.
+ */
+
+:root {
+  color-scheme: light dark;
+}
+
+[data-theme='silver'] {
+  color-scheme: light;
+}
+
+[data-theme='graphite'] {
+  color-scheme: dark;
+}
+
+:root {
+  /* Surfaces */
+  --table: light-dark(#e4e4e1, #161616);
+  --metal-hi: light-dark(#d9dad8, #3c3d40);
+  --metal-lo: light-dark(#b8b9b7, #313235);
+
+  /* Keys: recessed tray → flat tile filling the tray → raised cap on the tile.
+     The dark tray floor shows in the gaps and outlines every tile. */
+  --tray-floor: light-dark(#2a2a27, #08080a);
+  --tile-hi: light-dark(#efede6, #66676a);
+  --tile-lo: light-dark(#e2dfd6, #5e5f62);
+  --cap-hi: light-dark(#f6f4ee, #47484c);
+  --cap-lo: light-dark(#e3e0d7, #3d3e42);
+
+  /* Ink */
+  --ink: light-dark(#1c1c1a, #f7f6f2);
+  --ink-silk: light-dark(#44443f, #e9e8e3);
+  --focus: var(--ink);
+
+  /* Display (identical in both themes: it's black glass) */
+  --display-bg: #0b0b0b;
+  --display-ink: #f3f3f0;
+  --display-dim: #8b8b88;
+
+  /* Accent: per-theme shades (spec/design.md → Accent colors).
+     --on-accent marks things drawn on a lit key, like the selection notch. */
+  --accent: light-dark(#d9440f, #ff6a2b);
+  --on-accent: light-dark(#1c1c1a, #121213);
+
+  /* Lighting: one source, top left.
+     A cap is a beveled side wall (the cap element) around a slightly dished
+     face (its ::before). The whole key (tile + cap) is rigid: it presses
+     as one part, and the cap keeps its shadow. */
+  --cap-wall-hi: light-dark(#ffffff, #55565a);
+  --cap-wall-lo: light-dark(#c9c5ba, #1c1d20);
+  --cap-rim: light-dark(rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.22));
+  --cap-shade: light-dark(rgb(0 0 0 / 0.07), rgb(0 0 0 / 0.3));
+  --face-dish: light-dark(rgb(0 0 0 / 0.06), rgb(0 0 0 / 0.35));
+  --face-glint: light-dark(rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.06));
+  /* Soft shoulders where the face rolls down into the wall (blurred, so the
+     cap reads as one rounded molding, not a plate with a bevel line). */
+  --face-shoulder-hi: light-dark(rgb(255 255 255 / 0.85), rgb(255 255 255 / 0.07));
+  --face-shoulder-lo: light-dark(rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.4));
+
+  /*
+   * Cap shadows, one list for both themes. Each layer's color comes from
+   * light-dark(), and a layer one theme doesn't use is transparent there:
+   *   silver   = tight contact shadow + soft, wide ambient shadow down-right
+   *   graphite = dark halo ring all around + drop shadow heaviest underneath
+   */
+  --cap-shadow:
+    0 0 0 1px light-dark(transparent, rgb(0 0 0 / 0.5)),
+    1px 2px 2px light-dark(rgb(0 0 0 / 0.18), transparent),
+    4px 8px 14px light-dark(rgb(0 0 0 / 0.2), transparent),
+    0 2px 4px light-dark(transparent, rgb(0 0 0 / 0.6)),
+    0 5px 12px light-dark(transparent, rgb(0 0 0 / 0.45));
+  --cap-shadow-pressed:
+    0 0 0 1px light-dark(transparent, rgb(0 0 0 / 0.5)),
+    0.5px 1px 1px light-dark(rgb(0 0 0 / 0.2), transparent),
+    1px 2px 4px light-dark(rgb(0 0 0 / 0.08), transparent),
+    0 1px 2px light-dark(transparent, rgb(0 0 0 / 0.6)),
+    0 2px 4px light-dark(transparent, rgb(0 0 0 / 0.3));
+  --tile-rim: light-dark(rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.12));
+  --tile-shade: light-dark(rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.35));
+  --tray-shade: light-dark(rgb(0 0 0 / 0.55), rgb(0 0 0 / 0.9));
+  --sheen: light-dark(rgb(255 255 255 / 0.35), rgb(255 255 255 / 0.06));
+  --bevel-hi: light-dark(rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.1));
+  --bevel-lo: light-dark(rgb(0 0 0 / 0.15), rgb(0 0 0 / 0.45));
+  --cast: light-dark(rgb(0 0 0 / 0.35), rgb(0 0 0 / 0.65));
+  --drop: light-dark(rgb(0 0 0 / 0.18), rgb(0 0 0 / 0.5));
+
+  /* Grain: dark specks on light surfaces, light specks on dark ones */
+  /* Grain tiles are drawn at one image pixel per *device* pixel, so each
+     speck stays a single crisp dot on retina screens (see --dpr below). */
+  --grain-dark: url('../assets/textures/grain-dark.webp');
+  --grain-light: url('../assets/textures/grain-light.webp');
+  --grain-dark-size: calc(174px / var(--dpr));
+  --grain-light-size: calc(200px / var(--dpr));
+  --grain-surface: var(--grain-dark);
+  --grain-surface-size: var(--grain-dark-size);
+
+  /* Shape */
+  --radius-chassis: 28px;
+  --radius-tray: 10px;
+  --radius-key: 7px;
+  --radius-display: 10px;
+
+  /* Motion */
+  --press: 70ms ease-out;
+  --release: 180ms cubic-bezier(0.3, 1.6, 0.5, 1);
+  --display-step: 120ms steps(3);
+
+  /* Type */
+  --font-silk: 'Jost', 'Jost Fallback', system-ui, sans-serif;
+  --font-display: 'Departure Mono', 'Departure Mono Fallback', ui-monospace, monospace;
+}
+
+/*
+ * Grain is an image, so light-dark() can't pick it. Dark surfaces (graphite,
+ * or `system` while the OS is dark) take the light grain; silver always takes
+ * the dark grain, even inside a dark page (the bench shows both side by side).
+ */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --grain-surface: var(--grain-light);
+    --grain-surface-size: var(--grain-light-size);
+  }
+}
+
+[data-theme='graphite'] {
+  --grain-surface: var(--grain-light);
+  --grain-surface-size: var(--grain-light-size);
+}
+
+[data-theme='silver'] {
+  --grain-surface: var(--grain-dark);
+  --grain-surface-size: var(--grain-dark-size);
+}
+
+/*
+ * Device pixel ratio, for sizing the grain tiles. Common ratios get exact
+ * steps; anything in between rounds down to the nearest step (slightly
+ * larger specks, never blurrier than 1×).
+ */
+:root {
+  --dpr: 1;
+}
+
+@media (resolution >= 1.25dppx) {
+  :root {
+    --dpr: 1.25;
+  }
+}
+
+@media (resolution >= 1.5dppx) {
+  :root {
+    --dpr: 1.5;
+  }
+}
+
+@media (resolution >= 2dppx) {
+  :root {
+    --dpr: 2;
+  }
+}
+
+@media (resolution >= 3dppx) {
+  :root {
+    --dpr: 3;
+  }
+}
+
+/* Accent choices (orange is the default above). */
+[data-accent='orange'] {
+  --accent: light-dark(#d9440f, #ff6a2b);
+  --on-accent: light-dark(#1c1c1a, #121213);
+}
+
+[data-accent='navy'] {
+  --accent: light-dark(#26386b, #86a2ea);
+  --on-accent: light-dark(#f4f2ec, #121213);
+}
+
+[data-accent='ochre'] {
+  --accent: light-dark(#9c6a28, #d6a05f);
+  --on-accent: light-dark(#f4f2ec, #121213);
+}
+
+/* More contrast: solid ink, thicker key edges, no grain or glow. */
+@media (prefers-contrast: more) {
+  :root,
+  [data-theme],
+  [data-accent] {
+    --ink-silk: var(--ink);
+    --grain-dark: none;
+    --grain-light: none;
+    --sheen: transparent;
+  }
+}

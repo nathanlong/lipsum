@@ -27,7 +27,7 @@ A single centered device with a **text | data** tab switch at the top. This docu
   - Shows `Copy N Words|Sentences|Paragraphs`, singular when N = 1. With nothing selected it shows a neutral prompt: "Choose an amount".
   - Text is stored in sentence case and drawn uppercase with CSS `text-transform`, so screen readers don't spell it out letter by letter.
   - The `[S 03]` tag is decorative (`aria-hidden="true"`).
-- After a copy, the display shows `Copied N Sentences ✓` for ~1.5 s (the ✓ is `aria-hidden`). A new selection during that time replaces it immediately.
+- After a copy, the display shows `Copied N Sentences ✓` for ~1.5 s (the ✓ is `aria-hidden`). The `[S 03]` tag hides during the confirmation, because the longest message (`COPIED 4 PARAGRAPHS ✓`) needs the display's full width. A new selection during that time replaces it immediately.
 
 ## Interaction
 

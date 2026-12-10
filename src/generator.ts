@@ -1,5 +1,5 @@
 import { CANONICAL_SENTENCE, CANONICAL_WORDS, WORDS } from './corpus.ts';
-import { type Rng, pick, randInt } from './rng.ts';
+import { pick, type Rng, randInt } from './rng.ts';
 
 export type Unit = 'words' | 'sentences' | 'paragraphs';
 
