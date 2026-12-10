@@ -27,6 +27,18 @@ for (const scheme of ['light', 'dark'] as const) {
   });
 }
 
+for (const scheme of ['light', 'dark'] as const) {
+  test(`axe: preferences dialog open (${scheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await open(page);
+    await page.getByRole('button', { name: 'Preferences' }).click();
+    const dialog = page.getByRole('dialog', { name: 'preferences' });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('switch', { name: /Wrap paragraphs/ }).check();
+    expect((await axe(page)).violations).toEqual([]);
+  });
+}
+
 test('the accessibility tree: one listbox of three labelled groups', async ({ page }) => {
   await open(page);
   await expect(page.getByRole('main')).toMatchAriaSnapshot(`
@@ -49,6 +61,7 @@ test('the accessibility tree: one listbox of three labelled groups', async ({ pa
         - option "2 paragraphs"
         - option "3 paragraphs"
         - option "4 paragraphs"
+    - button "Preferences"
   `);
   await expect(page.getByRole('listbox')).toHaveAccessibleDescription('Press Enter to copy');
   await expect(page.locator('[role="option"][tabindex="0"]')).toHaveCount(1);

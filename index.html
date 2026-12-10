@@ -7,6 +7,27 @@
     <meta name="theme-color" content="#e4e4e1" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#161616" media="(prefers-color-scheme: dark)" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script>
+      // Apply the saved theme and accent before first paint, so the page never
+      // flashes the wrong colors. Mirrors src/prefs.ts (tests/prefs.test.ts keeps them in sync).
+      (() => {
+        try {
+          const p = JSON.parse(localStorage.getItem('lipsum:prefs') || 'null');
+          if (p?.version !== 1) return;
+          const root = document.documentElement;
+          const colors = { silver: '#e4e4e1', graphite: '#161616' };
+          if (p.theme === 'silver' || p.theme === 'graphite') {
+            root.dataset.theme = p.theme;
+            for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
+              meta.setAttribute('content', colors[p.theme]);
+            }
+          }
+          if (['orange', 'navy', 'ochre'].includes(p.accent)) root.dataset.accent = p.accent;
+        } catch {
+          // Storage blocked or corrupt: the CSS defaults apply.
+        }
+      })();
+    </script>
     <title>Lipsum</title>
   </head>
   <body>

@@ -65,7 +65,7 @@ The semantics were built in M3. This milestone is the audit pass.
 
 - `prefs.ts` (load/validate/save) with unit tests.
 - `<dialog>` UI styled as the back panel; silver/graphite theme switching; the inline pre-paint theme script.
-- Whimsy preferences: accent color (orange/navy/ochre, per-theme shades), key clicks (Web Audio, default off).
+- Whimsy preferences: accent color (orange/navy/ochre, per-theme shades), key clicks (Web Audio, default on).
 - E2E: a preference changes the copied output; axe scan of the open dialog; focus returns to ⚙ on close.
 - Feed the preferences into `generate()`.
 

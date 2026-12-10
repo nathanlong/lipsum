@@ -90,22 +90,29 @@ body:has(> #app) {
 }
 
 .device__footer {
-  display: none;
+  display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   padding: 0 4px;
 }
 
-/* The copy key is for touch: shown once the device is in touch mode. */
-[data-input='touch'] .device__footer {
-  display: grid;
+/* Preferences key bottom left; the copy key (touch only) in the middle. */
+.prefs-key {
+  grid-column: 1;
+  grid-row: 1;
+  justify-self: start;
 }
 
 .copy-key {
   grid-column: 2;
-  display: grid;
+  grid-row: 1;
+  display: none;
   justify-items: center;
   gap: 6px;
+}
+
+[data-input='touch'] .copy-key {
+  display: grid;
 }
 
 /*
@@ -273,5 +280,267 @@ body:has(> #app) {
   /* Taller sentence keys, so they stay ≥ 24px once the device is scaled to fit. */
   .key--sentence {
     height: 34px;
+  }
+}
+
+/* ── Preferences: the device's back panel ─────────────────────────────── */
+
+.prefs {
+  /* The dialog itself is only the backdrop's click target; the panel inside is the device. */
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  width: min(360px, calc(100vw - 16px));
+  max-height: calc(100dvh - 16px);
+  overflow: visible;
+}
+
+.prefs::backdrop {
+  background: rgb(0 0 0 / 0.35);
+  backdrop-filter: blur(2px);
+}
+
+.prefs__panel {
+  display: grid;
+  gap: 18px;
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
+  padding: 20px 20px 22px;
+  border-radius: 22px;
+}
+
+.prefs__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.prefs__title {
+  margin: 0;
+  font-size: 22px;
+}
+
+.prefs__close {
+  appearance: none;
+  border: 0;
+  margin: 0;
+  min-height: 32px;
+  padding: 0 14px;
+  border-radius: 7px;
+  font: 13px var(--font-silk);
+  color: var(--ink);
+  cursor: pointer;
+  background:
+    var(--grain-surface) 0 0 / var(--grain-surface-size),
+    linear-gradient(160deg, var(--tile-hi), var(--tile-lo));
+  box-shadow:
+    inset 1px 1px 0 var(--tile-rim),
+    inset -1px -1px 0 var(--tile-shade),
+    0 0 0 2px var(--tray-floor);
+}
+
+.prefs__close:active {
+  transform: translateY(1px) scale(0.98);
+}
+
+.prefs__section {
+  display: grid;
+  gap: 10px;
+}
+
+.prefs__heading {
+  margin: 0;
+  font-size: 11px;
+  text-transform: lowercase;
+}
+
+.prefs__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 32px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.prefs__choices {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.prefs__choices legend {
+  padding: 0;
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+
+/* Slide switch for on/off settings: a tile-colored thumb in a recessed slot.
+   The thumb's position is the state; its accent LED is a bonus cue. */
+.toggle {
+  position: relative;
+  flex: none;
+  width: 48px;
+  height: 26px;
+  border-radius: 13px;
+  background: var(--tray-floor);
+  box-shadow:
+    inset 0 2px 3px var(--tray-shade),
+    0 -1px 0 var(--bevel-lo),
+    0 1px 0 var(--bevel-hi);
+}
+
+.toggle__input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.toggle__thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 24px;
+  height: 22px;
+  border-radius: 11px;
+  background:
+    var(--grain-surface) 0 0 / var(--grain-surface-size),
+    linear-gradient(160deg, var(--tile-hi), var(--tile-lo));
+  box-shadow:
+    inset 1px 1px 0 var(--tile-rim),
+    inset -1px -1px 0 var(--tile-shade),
+    var(--cap-shadow-pressed);
+  transition: translate var(--release);
+}
+
+.toggle__thumb::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--tile-lo), black 25%);
+  box-shadow: inset 0 1px 1px rgb(0 0 0 / 0.35);
+}
+
+.toggle__input:checked + .toggle__thumb {
+  translate: 20px 0;
+}
+
+.toggle__input:checked + .toggle__thumb::after {
+  background: var(--accent);
+  box-shadow: 0 0 4px var(--accent);
+}
+
+.toggle:has(:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* Radio choices: tiles in one tray. The selected tile latches down and its
+   mark fills (ink on the tile, ≥ 3:1 in both themes). */
+.choices {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 8px;
+  border-radius: calc(var(--radius-tray) - 3px);
+  font-size: 13px;
+  cursor: pointer;
+  background:
+    var(--grain-surface) 0 0 / var(--grain-surface-size),
+    linear-gradient(160deg, var(--tile-hi), var(--tile-lo));
+  box-shadow:
+    inset 1px 1px 0 var(--tile-rim),
+    inset -1px -1px 0 var(--tile-shade);
+  transition: transform var(--release);
+}
+
+.choice__input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.choice__mark {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1.5px solid var(--ink);
+}
+
+.choice__swatch {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / 0.3),
+    0 0 0 1px rgb(0 0 0 / 0.25);
+}
+
+.choice:has(:checked) {
+  transform: translateY(1px) scale(0.98);
+  box-shadow:
+    inset 1px 1px 0 var(--tile-shade),
+    inset 0 0 6px var(--tile-shade);
+}
+
+.choice:has(:checked) .choice__mark {
+  background: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--tile-hi);
+}
+
+.choice:has(:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: -5px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toggle__thumb,
+  .choice {
+    /* biome-ignore lint/complexity/noImportantStyles: a user motion preference must win */
+    transition: none !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .toggle,
+  .toggle__thumb,
+  .choice,
+  .prefs__close,
+  .prefs__panel {
+    border: 1px solid ButtonText;
+  }
+
+  .toggle__input:checked + .toggle__thumb {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+
+  .choice:has(:checked) .choice__mark {
+    background: CanvasText;
   }
 }

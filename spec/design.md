@@ -189,7 +189,7 @@ Self-hosted WOFF2, subset to Latin, preloaded (`<link rel="preload" as="font" cr
 - **Display idle mode:** after 60 s of no interaction, the display scrolls a slow `lorem ipsum dolor…` ticker, like a screensaver. Any input wakes it, which satisfies WCAG 2.2.2 (pause, stop, hide). The ticker is `aria-hidden` and never sits in a live region.
 - **Split-flap roll** when Data values regenerate.
 - **Knurled shuffle knob** with a stepped spin.
-- **Key clicks:** short synthesized clicks (Web Audio; no audio files). A preference that defaults to **off**.
+- **Key clicks:** short synthesized clicks (Web Audio; no audio files, no dependencies): filtered noise bursts, a brighter tick on press and a softer one on release. Each click's pitch drifts randomly within ±8 % and its loudness within ±10 %, so repeated presses don't sound machine-identical. A preference that defaults to **on**; the first click happens inside a user gesture, so browsers allow the audio.
 - **Haptics:** `navigator.vibrate(8)` on copy where supported (Android). There is no iOS equivalent; that's fine.
 - **Accent color preference:** choose orange (default), navy or ochre, shown as three little knobs.
 

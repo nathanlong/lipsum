@@ -96,7 +96,11 @@ Semantics are built in M3 together with the pointer UI, not added later.
 
 ## Preferences
 
-Opened from the ⚙ key into a native `<dialog>` with `showModal()`. That gives a focus trap, Escape to close and an inert background. When the dialog closes, focus returns to the ⚙ key. Changes apply **immediately**; there is no Save button.
+Opened from the ⚙ key (bottom left of the device, on every input type) into a native `<dialog>` with `showModal()`. That gives a focus trap, Escape to close and an inert background. It also closes from its **close** key or a click on the backdrop. When the dialog closes, focus returns to the ⚙ key (set explicitly, because Safari doesn't focus buttons on click). Changes apply **immediately**; there is no Save button.
+
+- On/off settings are `<input type="checkbox" role="switch">`, drawn as slide switches: a tile-colored thumb in a recessed slot. The thumb's position is the state, and its accent LED is an extra cue.
+- Theme and accent are radio groups, drawn as tiles in one tray. The selected tile latches down and its ring mark fills with ink. Accent tiles also show a swatch of that color.
+- Key click sounds play on the press and release of the lit keys, the copy key, the ⚙ key and every control in the preferences panel (switches, theme and accent tiles, close), for pointer and keyboard presses alike.
 
 Stored in `localStorage` under `lipsum:prefs` as `{ version: 1, ... }`. Invalid or missing data falls back to the defaults. All storage access is wrapped in `try/catch`, so the app still works (with defaults, not persisted) when storage is blocked.
 
@@ -106,9 +110,9 @@ Stored in `localStorage` under `lipsum:prefs` as `{ version: 1, ... }`. Invalid 
 | Wrap paragraphs in `<p>` tags            | boolean                                                     | `false`  |
 | Theme                                    | `system` \| `silver` (light) \| `graphite` (dark)           | `system` |
 | Accent color                             | `orange` \| `navy` \| `ochre` (per-theme shades, design.md) | `orange` |
-| Key click sounds                         | boolean                                                     | `false`  |
+| Key click sounds                         | boolean                                                     | `true`   |
 
-Theme and accent are applied by setting `data-theme` and `data-accent` on `<html>` before first paint (a small inline script in `index.html`), to avoid a flash of the wrong colors.
+Theme and accent are applied by setting `data-theme` and `data-accent` on `<html>` before first paint (a small inline script in `index.html`), to avoid a flash of the wrong colors. A forced theme also sets both `<meta name="theme-color">` tags to that theme's page color; `system` restores one per color scheme. `src/appearance.ts` does the same at runtime when a preference changes, and `tests/prefs.test.ts` checks that the inline script's key, version, themes, accents and colors match `src/prefs.ts`.
 
 ## Offline / installable
 

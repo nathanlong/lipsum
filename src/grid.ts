@@ -8,7 +8,7 @@
  * follows focus. Only copy results are announced, through a status region.
  */
 import { copyText } from './clipboard.ts';
-import { checkIcon } from './icons.ts';
+import { checkIcon, settingsIcon } from './icons.ts';
 import {
   amountLabel,
   COUNTS,
@@ -32,6 +32,8 @@ const PRESS_MS = 90;
 export interface DeviceOptions {
   /** Must be synchronous: it runs inside the click/keypress (see clipboard.ts). */
   generateText: (selection: Selection) => string;
+  /** Keys went down or came back up (for key-click sounds). */
+  onPress?: (phase: 'down' | 'up') => void;
 }
 
 const optionId = ({ unit, count }: Selection) => `key-${unit}-${count}`;
@@ -80,6 +82,9 @@ export function deviceMarkup(): string {
       </div>
       <p id="copy-hint" class="visually-hidden">Press Enter to copy</p>
       <div class="device__footer" data-footer>
+        <div class="tray tray--single prefs-key">
+          <button type="button" class="key key--icon" aria-label="Preferences" aria-haspopup="dialog" data-prefs-open><span class="key__cap">${settingsIcon()}</span></button>
+        </div>
         <div class="copy-key" data-copy-wrap inert>
           <div class="tray tray--single">
             <button type="button" class="key key--copy" aria-label="Copy" data-copy><span class="key__cap"></span></button>
@@ -95,7 +100,7 @@ export function deviceMarkup(): string {
     <div role="status" class="visually-hidden" data-status></div>`;
 }
 
-export function mountDevice(root: HTMLElement, { generateText }: DeviceOptions) {
+export function mountDevice(root: HTMLElement, { generateText, onPress }: DeviceOptions) {
   root.innerHTML = deviceMarkup();
   const q = <T extends HTMLElement>(sel: string) => {
     const el = root.querySelector<T>(sel);
@@ -112,6 +117,7 @@ export function mountDevice(root: HTMLElement, { generateText }: DeviceOptions) 
   const manualText = q<HTMLTextAreaElement>('#manual-copy-text');
   const copyWrap = q('[data-copy-wrap]');
   const copyButton = q<HTMLButtonElement>('[data-copy]');
+  const prefsButton = q<HTMLButtonElement>('[data-prefs-open]');
   const options = [...keys.querySelectorAll<HTMLElement>('[role="option"]')];
 
   let state: NavState = initialState();
@@ -219,6 +225,7 @@ export function mountDevice(root: HTMLElement, { generateText }: DeviceOptions) 
   /* All lit keys go down and come up together, as one class change. */
   function pressDown() {
     clearTimeout(releaseTimer);
+    if (!pressing) onPress?.('down');
     pressing = true;
     pressedAt = performance.now();
     renderKeys();
@@ -231,6 +238,7 @@ export function mountDevice(root: HTMLElement, { generateText }: DeviceOptions) 
       () => {
         pressing = false;
         renderKeys();
+        onPress?.('up');
       },
       Math.max(0, PRESS_MS - (performance.now() - pressedAt)),
     );
@@ -461,5 +469,5 @@ export function mountDevice(root: HTMLElement, { generateText }: DeviceOptions) 
   renderKeys();
   renderDisplay();
   renderCopyKey();
-  return { fitToViewport };
+  return { fitToViewport, prefsButton };
 }

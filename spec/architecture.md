@@ -32,6 +32,8 @@ There are no runtime dependencies (in particular, no Faker; see data.md). The in
 │   ├── clipboard.ts     # writeText with execCommand fallback
 │   ├── prefs.ts         # load/save/validate preferences (localStorage)
 │   ├── prefs-dialog.ts  # <dialog> UI for preferences
+│   ├── appearance.ts    # apply theme/accent to <html> and theme-color metas
+│   ├── sound.ts         # synthesized key clicks (Web Audio)
 │   ├── tabs.ts          # Text/Data tab bar, URL hash sync
 │   ├── data/            # lazy-loaded Data tab chunk (see data.md)
 │   │   ├── names.ts, places.ts, company.ts, …   # curated word lists

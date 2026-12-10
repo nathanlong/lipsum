@@ -23,6 +23,9 @@ export const PAIRS: readonly Pair[] = [
   { label: 'Silkscreen on chassis (dark end)', fg: '--ink-silk', bg: '--metal-lo', min: 4.5 },
   { label: 'Display text', fg: '--display-ink', bg: '--display-bg', min: 4.5 },
   { label: 'Display dim text', fg: '--display-dim', bg: '--display-bg', min: 4.5 },
+  // Preferences: choice labels are printed on key tiles.
+  { label: 'Ink on key tile (light end)', fg: '--ink', bg: '--tile-hi', min: 4.5 },
+  { label: 'Ink on key tile (dark end)', fg: '--ink', bg: '--tile-lo', min: 4.5 },
   // The dark tray floor showing in the 2px gaps is what outlines each key.
   { label: 'Key tile vs tray floor (light end)', fg: '--tile-hi', bg: '--tray-floor', min: 3 },
   { label: 'Key tile vs tray floor (dark end)', fg: '--tile-lo', bg: '--tray-floor', min: 3 },
