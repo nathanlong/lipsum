@@ -26,6 +26,7 @@ There are no runtime dependencies (in particular, no Faker; see data.md). The in
 │   ├── main.ts          # bootstraps: load prefs, apply theme, mount grid
 │   ├── corpus.ts        # lorem ipsum word list + canonical opening sentence
 │   ├── generator.ts     # pure: generate(unit, count, opts, rng) → string
+│   ├── rng.ts           # Rng type, seeded() PRNG, randInt/pick (shared with Data tab)
 │   ├── selection.ts     # pure: selection state + keyboard navigation model
 │   ├── grid.ts          # DOM: renders bars, wires pointer/keyboard events
 │   ├── clipboard.ts     # writeText with execCommand fallback
