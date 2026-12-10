@@ -194,21 +194,6 @@
     inset 1px 1.5px 2px rgb(0 0 0 / 0.12);
 }
 
-/* The last lit key carries a notch, so selection isn't color alone. */
-.key.is-end .key__cap::after {
-  content: '';
-  position: absolute;
-  z-index: 1;
-  top: 50%;
-  right: max(8px, 14%);
-  width: 3px;
-  height: min(50%, 14px);
-  min-height: 6px;
-  translate: 0 -50%;
-  border-radius: 2px;
-  background: var(--on-accent);
-}
-
 /*
  * Pressed: the key is one rigid part. Tile, wall and face all move together
  * down into the tray: seen from above it drops 1px and shrinks slightly
@@ -543,11 +528,6 @@
   .led.is-on,
   [aria-selected='true'] > .led {
     background: Highlight;
-    forced-color-adjust: none;
-  }
-
-  .key.is-end .key__cap::after {
-    background: HighlightText;
     forced-color-adjust: none;
   }
 

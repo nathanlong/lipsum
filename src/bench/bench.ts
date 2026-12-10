@@ -13,9 +13,8 @@ import { ACCENTS, type Accent, PAIRS, THEMES, type Theme } from './pairs.ts';
 const STATES = [
   { name: 'rest', cls: '' },
   { name: 'lit', cls: 'is-lit' },
-  { name: 'lit + end', cls: 'is-lit is-end' },
   { name: 'pressed', cls: 'is-pressed' },
-  { name: 'lit pressed', cls: 'is-lit is-end is-pressed' },
+  { name: 'lit pressed', cls: 'is-lit is-pressed' },
   { name: 'focus', cls: 'is-focus' },
   { name: 'disabled', cls: '', disabled: true },
 ] as const;
@@ -38,7 +37,7 @@ const key = (cls: string, label: string, extra = '', content = '', disabled = fa
 
 function device(): string {
   const words = [1, 2, 3, 4, 5]
-    .map((n) => key('key--word', `${n} words`, n <= 2 ? `is-lit${n === 2 ? ' is-end' : ''}` : ''))
+    .map((n) => key('key--word', `${n} words`, n <= 2 ? 'is-lit' : ''))
     .join('');
   const sentences = [1, 2, 3, 4, 5].map((n) => key('key--sentence', `${n} sentences`)).join('');
   const paragraphs = [1, 2, 3, 4].map((n) => key('key--paragraph', `${n} paragraphs`)).join('');

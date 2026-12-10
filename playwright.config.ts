@@ -18,15 +18,28 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
+    // Desktop: mouse and keyboard.
     {
       name: 'chromium',
+      testIgnore: /touch\.spec/,
       use: {
         ...devices['Desktop Chrome'],
         permissions: ['clipboard-read', 'clipboard-write'],
       },
     },
-    { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
-    { name: 'webkit', use: { ...devices['Desktop Safari'] } },
+    { name: 'firefox', testIgnore: /touch\.spec/, use: { ...devices['Desktop Firefox'] } },
+    { name: 'webkit', testIgnore: /touch\.spec/, use: { ...devices['Desktop Safari'] } },
+    // Touch: phones (hasTouch, coarse pointer). The smallest supported size is the iPhone SE.
+    {
+      name: 'touch-chromium',
+      testMatch: /(touch|a11y)\.spec/,
+      use: { ...devices['Pixel 7'], permissions: ['clipboard-read', 'clipboard-write'] },
+    },
+    {
+      name: 'touch-webkit',
+      testMatch: /(touch|a11y)\.spec/,
+      use: { ...devices['iPhone SE'] },
+    },
   ],
   webServer: {
     command: `npm run build && npx vite preview --port ${PORT} --strictPort`,

@@ -1,6 +1,7 @@
 /**
- * The Text tab device: display + key grid, wired for mouse and keyboard
- * (spec/behavior.md). Touch arrives in M4.
+ * The Text tab device: display + key grid, wired for mouse, keyboard and
+ * touch (spec/behavior.md). Mouse hover selects and click copies; a tap only
+ * selects, and the round copy key copies.
  *
  * Semantics: the grid is a listbox of three groups of options. One tab stop
  * with a roving tabindex; DOM focus moves to the options and selection
@@ -78,6 +79,14 @@ export function deviceMarkup(): string {
         ${UNITS.map(row).join('')}
       </div>
       <p id="copy-hint" class="visually-hidden">Press Enter to copy</p>
+      <div class="device__footer" data-footer>
+        <div class="copy-key" data-copy-wrap inert>
+          <div class="tray tray--single">
+            <button type="button" class="key key--copy" aria-label="Copy" data-copy><span class="key__cap"></span></button>
+          </div>
+          <span class="silk" aria-hidden="true">copy</span>
+        </div>
+      </div>
       <div class="manual-copy" data-manual hidden>
         <label class="silk" for="manual-copy-text">couldn’t copy: select and copy this text</label>
         <textarea id="manual-copy-text" class="manual-copy__text" readonly rows="4"></textarea>
@@ -101,14 +110,22 @@ export function mountDevice(root: HTMLElement, { generateText }: DeviceOptions) 
   const status = q('[data-status]');
   const manual = q('[data-manual]');
   const manualText = q<HTMLTextAreaElement>('#manual-copy-text');
+  const copyWrap = q('[data-copy-wrap]');
+  const copyButton = q<HTMLButtonElement>('[data-copy]');
   const options = [...keys.querySelectorAll<HTMLElement>('[role="option"]')];
 
   let state: NavState = initialState();
   /** Last non-null selection: where the tab stop and focus entry go. */
   let last: Selection | null = null;
   let confirmTimer: number | undefined;
-  /** What made the selection: the end notch shows only for the keyboard. */
-  let source: 'pointer' | 'keyboard' = 'keyboard';
+  /** What made the selection (mouse hover, touch or keyboard). */
+  let source: 'pointer' | 'touch' | 'keyboard' = 'keyboard';
+  /** Touch-like pointer currently dragging across the keys. */
+  let dragId: number | null = null;
+  /** A pen that hovers acts like a mouse; one that only touches down, like a finger. */
+  let penHovering = false;
+  /** Whether the last press was touch-like (a click comes after pen-up resets the pen state). */
+  let lastPressTouch = false;
   /** Lit keys are held down together while a press lasts. */
   let pressing = false;
   let pressedAt = 0;
@@ -134,8 +151,6 @@ export function mountDevice(root: HTMLElement, { generateText }: DeviceOptions) 
       const lit = sel !== null && s.unit === sel.unit && s.count <= sel.count;
       const current = sameSelection(s, sel);
       opt.classList.toggle('is-lit', lit);
-      // The notch marks the end for keyboard users; under a mouse it's noise.
-      opt.classList.toggle('is-end', current && source === 'keyboard');
       opt.classList.toggle('is-pressed', lit && pressing);
       opt.setAttribute('aria-selected', String(current));
       opt.tabIndex = sameSelection(s, stop) ? 0 : -1;
@@ -158,22 +173,31 @@ export function mountDevice(root: HTMLElement, { generateText }: DeviceOptions) 
     }
   }
 
+  /* The touch copy key rises when there's a selection, and is otherwise
+     lowered and out of the accessibility tree and tab order. */
+  function renderCopyKey() {
+    const sel = state.selection;
+    copyWrap.classList.toggle('is-raised', sel !== null);
+    copyWrap.inert = sel === null;
+    copyButton.setAttribute('aria-label', sel ? `Copy ${amountLabel(sel)}` : 'Copy');
+  }
+
   function hideTag() {
     displayTag.hidden = true;
     displayTag.textContent = '';
   }
 
   function setSelection(next: Selection | null, from: typeof source = source) {
-    if (sameSelection(next, state.selection) && from === source) return;
+    const changed = !sameSelection(next, state.selection);
+    if (!changed && from === source) return;
     source = from;
     state = select(state, next);
-    if (next) {
-      last = next;
-      // A new selection replaces the confirmation immediately; clearing doesn't.
-      endConfirmation();
-    }
+    if (next) last = next;
+    // A new selection replaces the confirmation immediately; clearing doesn't.
+    if (next && changed) endConfirmation();
     renderKeys();
     renderDisplay();
+    renderCopyKey();
   }
 
   function endConfirmation() {
@@ -258,48 +282,114 @@ export function mountDevice(root: HTMLElement, { generateText }: DeviceOptions) 
     (optionFor(state.selection ?? entry(state, last)) ?? options[0])?.focus();
   });
 
-  /* ── Pointer (mouse and pen; touch is M4) ──────────────────────────── */
+  /* ── Pointer ───────────────────────────────────────────────────────── */
 
-  const isTouch = (e: PointerEvent | MouseEvent) =>
-    'pointerType' in e && (e as PointerEvent).pointerType === 'touch';
+  /** Touch, or a pen that touched down without hovering first. */
+  const touchLike = (e: Event) => {
+    const type = (e as PointerEvent).pointerType;
+    return type === 'touch' || (type === 'pen' && !penHovering);
+  };
+
+  document.addEventListener(
+    'pointermove',
+    (e) => {
+      if (e.pointerType === 'pen' && e.buttons === 0) penHovering = true;
+    },
+    { capture: true },
+  );
+
+  // Any touch shows the copy key (hybrid devices switch on first touch).
+  document.addEventListener(
+    'pointerdown',
+    (e) => {
+      lastPressTouch = touchLike(e);
+      if (!lastPressTouch) return;
+      setInput('touch');
+      // A tap outside the grid and the copy key clears the selection.
+      const target = e.target as Node;
+      if (!keys.contains(target) && !copyWrap.contains(target) && !manual.contains(target)) {
+        setSelection(null, 'touch');
+      }
+    },
+    { capture: true },
+  );
+
+  for (const type of ['pointerup', 'pointercancel'] as const) {
+    window.addEventListener(type, (e) => {
+      if (e.pointerType === 'pen') penHovering = false;
+      if (e.pointerId === dragId) dragId = null;
+      pressUp();
+    });
+  }
 
   keys.addEventListener('pointerover', (e) => {
-    if (isTouch(e)) return;
+    if (touchLike(e)) return;
     const sel = selectionOf(e.target as Element);
     if (sel) setSelection(sel, 'pointer'); // gaps between keys keep the current selection
   });
 
   keys.addEventListener('pointerleave', (e) => {
-    if (isTouch(e)) return;
+    if (touchLike(e)) return;
     pressUp();
     // Keyboard focus in the grid keeps its selection; otherwise clear.
     setSelection(focusedSelection(), 'keyboard');
   });
 
   keys.addEventListener('pointerdown', (e) => {
-    if (isTouch(e) || e.button !== 0) return;
     const sel = selectionOf(e.target as Element);
-    if (!sel) return;
+    if (touchLike(e)) {
+      // A tap selects; dragging a finger moves the selection with it.
+      dragId = e.pointerId;
+      if (sel) setSelection(sel, 'touch');
+      return;
+    }
+    if (e.button !== 0 || !sel) return;
     setSelection(sel, 'pointer');
     pressDown();
   });
 
-  for (const type of ['pointerup', 'pointercancel'] as const) {
-    window.addEventListener(type, pressUp);
-  }
+  keys.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== dragId) return;
+    // Touch pointers are captured by the key they started on, so look up
+    // what's under the finger now. Gaps keep the current selection.
+    const sel = selectionOf(document.elementFromPoint(e.clientX, e.clientY));
+    if (sel) setSelection(sel, 'touch');
+  });
 
   // A mouse press shouldn't move focus (so leaving the grid still clears).
   keys.addEventListener('mousedown', (e) => {
     if (selectionOf(e.target as Element)) e.preventDefault();
   });
 
+  // Long-press would open the callout menu over the keys.
+  keys.addEventListener('contextmenu', (e) => {
+    if (selectionOf(e.target as Element)) e.preventDefault();
+  });
+
   keys.addEventListener('click', (e) => {
     const sel = selectionOf(e.target as Element);
     if (!sel) return;
+    if (lastPressTouch) return; // a tap only selects; the copy key copies
     setSelection(sel, 'pointer');
-    if (isTouch(e)) return; // M4: a tap selects, the copy key copies
     copy(sel);
   });
+
+  /* ── Copy key (touch) ─────────────────────────────────────────────── */
+
+  copyButton.addEventListener('pointerdown', () => {
+    if (state.selection) pressDown(); // the lit keys go down with it
+  });
+
+  copyButton.addEventListener('click', () => {
+    const sel = state.selection;
+    if (sel) copy(sel); // the selection stays, to copy again
+  });
+
+  function setInput(input: 'touch' | 'mouse') {
+    if (device.dataset.input === input) return;
+    device.dataset.input = input;
+    fitToViewport();
+  }
 
   /* ── Keyboard ──────────────────────────────────────────────────────── */
 
@@ -338,19 +428,26 @@ export function mountDevice(root: HTMLElement, { generateText }: DeviceOptions) 
 
   /* ── Fit the device to the viewport (the page never scrolls) ──────── */
 
-  const PAD = 16;
   function fitToViewport() {
+    // Read the layout viewport first: measuring at zoom 1 can overflow it,
+    // and on mobile that changes the visual viewport (innerHeight).
+    const vw = document.documentElement.clientWidth;
+    const vh = document.documentElement.clientHeight;
+    // Small screens can't spare a wide margin: every pixel goes to the keys.
+    const PAD = Math.min(vw, vh) < 600 ? 8 : 16;
     device.style.zoom = '1';
     const { width, height } = device.getBoundingClientRect();
-    const vw = document.documentElement.clientWidth;
-    const vh = window.innerHeight;
     const scale = Math.min(1, (vw - 2 * PAD) / width, (vh - 2 * PAD) / height);
     device.style.zoom = String(Math.max(0.1, scale));
   }
   window.addEventListener('resize', fitToViewport);
+  setInput(matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse');
   fitToViewport();
+  // Web fonts change the device's height; refit once they've loaded.
+  document.fonts?.ready.then(fitToViewport);
 
   renderKeys();
   renderDisplay();
+  renderCopyKey();
   return { fitToViewport };
 }

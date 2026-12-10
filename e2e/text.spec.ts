@@ -35,7 +35,7 @@ test.describe('mouse', () => {
     }
   });
 
-  test('no end notch under the mouse', async ({ page }) => {
+  test('lights keys without any end marker', async ({ page }) => {
     await key(page, '3 sentences').hover();
     await expect(page.locator('.key--sentence.is-lit')).toHaveCount(3);
     await expect(page.locator('.is-end')).toHaveCount(0);
@@ -99,7 +99,6 @@ test.describe('keyboard', () => {
 
     await page.keyboard.press('End');
     await expect(key(page, '4 paragraphs')).toBeFocused();
-    await expect(key(page, '4 paragraphs')).toHaveClass(/is-end/);
     await expect(display(page)).toContainText('Copy 4 paragraphs');
 
     await page.keyboard.press('Enter');
@@ -185,5 +184,49 @@ test.describe('clipboard failure', () => {
     await page.keyboard.press('Escape');
     await expect(manual).toBeHidden();
     await expect(key(page, '2 sentences')).toBeFocused();
+  });
+});
+
+test.describe('pen', () => {
+  const pen = (page: import('@playwright/test').Page, name: string, steps: string[]) =>
+    page.evaluate(
+      ([label, types]) => {
+        const el = document.querySelector(`[aria-label="${label}"]`);
+        if (!el) throw new Error(`no ${label}`);
+        const r = el.getBoundingClientRect();
+        const init = {
+          bubbles: true,
+          composed: true,
+          pointerType: 'pen',
+          pointerId: 7,
+          clientX: r.x + r.width / 2,
+          clientY: r.y + r.height / 2,
+        };
+        for (const type of types as string[]) {
+          const buttons = type === 'pointerdown' ? 1 : 0;
+          el.dispatchEvent(
+            type === 'click'
+              ? new MouseEvent('click', init)
+              : new PointerEvent(type, { ...init, buttons }),
+          );
+        }
+      },
+      [name, steps] as const,
+    );
+
+  test('a pen that touches down without hovering follows the touch rules', async ({ page }) => {
+    await pen(page, '2 sentences', ['pointerover', 'pointerdown', 'pointerup', 'click']);
+    await expect(display(page)).toContainText('Copy 2 sentences');
+    await expect(page.locator('[data-device]')).toHaveAttribute('data-input', 'touch');
+    await page.waitForTimeout(200);
+    await expect(display(page)).not.toContainText('Copied');
+  });
+
+  test('a pen that hovers first acts like a mouse', async ({ page }) => {
+    await pen(page, '2 sentences', ['pointermove', 'pointerover']);
+    await expect(display(page)).toContainText('Copy 2 sentences');
+    await pen(page, '2 sentences', ['pointerdown', 'pointerup', 'click']);
+    await expect(display(page)).toContainText('Copied 2 sentences');
+    await expect(page.locator('[data-device]')).toHaveAttribute('data-input', 'mouse');
   });
 });

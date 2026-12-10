@@ -20,10 +20,16 @@ body:has(> #app) {
   text-align: center;
 }
 
-/* Options are divs in a listbox: no text selection while sweeping the keys. */
+/*
+ * Options are divs in a listbox: no text selection or callouts while sweeping
+ * the keys. Dragging a finger selects instead of scrolling; safe because the
+ * device always fits the viewport.
+ */
 .keys {
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
 }
 
 .wordmark {
@@ -83,20 +89,58 @@ body:has(> #app) {
 }
 
 .device__footer {
-  display: grid;
+  display: none;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   padding: 0 4px;
 }
 
-.device__footer > :last-child {
-  justify-self: end;
+/* The copy key is for touch: shown once the device is in touch mode. */
+[data-input='touch'] .device__footer {
+  display: grid;
 }
 
 .copy-key {
+  grid-column: 2;
   display: grid;
   justify-items: center;
   gap: 6px;
+}
+
+/*
+ * With nothing selected the copy key sits lowered, flush in its tray, unlit.
+ * A selection raises it: the whole key rises, the cap gets its shadow back,
+ * and the face lights.
+ */
+.copy-key .key {
+  transition:
+    transform var(--release),
+    opacity var(--release);
+}
+
+.copy-key:not(.is-raised) .key {
+  transform: translateY(1px) scale(0.9);
+}
+
+.copy-key:not(.is-raised) .key__cap {
+  box-shadow:
+    inset 0 1px 0 var(--cap-rim),
+    var(--cap-shadow-pressed);
+}
+
+.copy-key:not(.is-raised) .key__cap::before {
+  background:
+    var(--grain-surface) 0 0 / var(--grain-surface-size),
+    radial-gradient(110% 110% at 35% 30%, var(--cap-hi), var(--cap-lo));
+  box-shadow:
+    -1px -1px calc(var(--wall) + 1px) var(--face-shoulder-hi),
+    1px 1.5px calc(var(--wall) + 1px) var(--face-shoulder-lo),
+    inset 1px 1.5px 2px var(--face-dish),
+    inset -1px -1px 1px var(--face-glint);
+}
+
+.copy-key:not(.is-raised) .silk {
+  opacity: 0.5;
 }
 
 /* A tray holding a single key (preferences, copy). */
@@ -133,4 +177,99 @@ body:has(> #app) {
   font: 13px / 1.4 var(--font-silk);
   color: var(--display-ink);
   background: var(--display-bg);
+}
+
+/*
+ * Short landscape (phones on their side): two columns. Display and copy key
+ * on the left; the key grid on the right, with sentences and paragraphs side
+ * by side so every key keeps a usable height.
+ */
+@media (orientation: landscape) and (max-height: 560px) {
+  .device {
+    width: auto;
+    grid-template-columns: 196px 420px;
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas:
+      'header keys'
+      'display keys'
+      'footer keys';
+    column-gap: 24px;
+    align-items: start;
+  }
+
+  .device__header {
+    grid-area: header;
+  }
+
+  .display {
+    grid-area: display;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 8px;
+    min-height: 96px;
+    padding: 12px 14px;
+  }
+
+  .display .display__text {
+    white-space: normal;
+  }
+
+  .keys {
+    grid-area: keys;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 14px;
+  }
+
+  .device__footer {
+    grid-area: footer;
+    align-self: end;
+  }
+
+  .keys__row {
+    grid-template-columns: 1fr;
+    row-gap: 4px;
+  }
+
+  .keys__row .keys__label {
+    order: -1;
+    padding-top: 0;
+  }
+
+  .keys__row--words {
+    grid-column: 1 / -1;
+    grid-template-columns: 300px 1fr;
+    align-items: end;
+  }
+
+  .keys__row--words .keys__label {
+    order: 0;
+    padding: 0 0 18px;
+  }
+
+  /* The paragraph column sets the height; sentences can be taller for free. */
+  .key--sentence {
+    height: 40px;
+  }
+}
+
+/* Narrow portrait (phones): trim the chassis margins so the keys get the room. */
+@media (orientation: portrait) and (max-width: 480px) {
+  .device {
+    padding: 18px 16px 16px;
+    gap: 12px;
+  }
+
+  .keys {
+    row-gap: 10px;
+  }
+
+  .display {
+    min-height: 48px;
+  }
+
+  /* Taller sentence keys, so they stay ≥ 24px once the device is scaled to fit. */
+  .key--sentence {
+    height: 34px;
+  }
 }

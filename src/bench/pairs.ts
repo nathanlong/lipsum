@@ -33,5 +33,4 @@ export const PAIRS: readonly Pair[] = [
   { label: 'Focus ring vs chassis (dark end)', fg: '--focus', bg: '--metal-lo', min: 3 },
   { label: 'Lit vs unlit cap (cap top)', fg: '--accent', bg: '--cap-hi', min: 3, accent: true },
   { label: 'Lit vs unlit cap (cap bottom)', fg: '--accent', bg: '--cap-lo', min: 3, accent: true },
-  { label: 'Selection notch on lit key', fg: '--on-accent', bg: '--accent', min: 3, accent: true },
 ];

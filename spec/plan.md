@@ -34,7 +34,7 @@ Each milestone should be shippable on its own. Deploy from the first milestone s
 
 - Assemble the device from the M2 components: chassis, display, the 5/5/4 keys, fitted to the viewport (design.md → Responsive).
 - `selection.ts` holds the state model (group, count) and the keyboard navigation model, with unit tests.
-- **Semantics from the start:** listbox/groups/options, roving `tabindex`, the `role="status"` region, `:focus-visible` ring, the notch on the last lit key.
+- **Semantics from the start:** listbox/groups/options, roving `tabindex`, the `role="status"` region, `:focus-visible` ring.
 - Pointer hover selection, click to copy, "Copied" confirmation. Keyboard: arrows/Home/End/Enter/Space/Escape (behavior.md).
 - `clipboard.ts` with fallback; generation stays synchronous inside the event handler.
 - Playwright setup (`ci.yml`), with the first specs: hover → click → clipboard contents; keyboard → Enter → clipboard contents; an axe scan.

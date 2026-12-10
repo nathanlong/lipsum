@@ -56,6 +56,11 @@ Pen input acts like a mouse only when it hovers (a `pointermove` without buttons
 
 A tap on a key never copies directly.
 
+- **Touch mode.** The copy key only exists in touch mode. The device starts in touch mode when the primary pointer is coarse (`(pointer: coarse)`), and switches to it on the first touch otherwise (hybrid laptops), for the rest of the visit.
+- **Lowered copy key.** With nothing selected, the copy key sits lowered and unlit in its tray, `inert` (out of the tab order and the accessibility tree). A selection raises it and lights its face.
+- **The copy key presses the lit keys too:** they go down together with it.
+- Long-press callouts and text selection are suppressed on the keys.
+
 ### Keyboard & screen readers
 
 Semantics are built in M3 together with the pointer UI, not added later.
@@ -69,7 +74,7 @@ Semantics are built in M3 together with the pointer UI, not added later.
 - **Enter or Space:** copy. Because selection already follows focus, Space has no selecting job to do. A visually hidden hint attached with `aria-describedby` says "Press Enter to copy".
 - **Escape:** clears the selection; focus stays on the grid.
 - **Announcements:** a visually hidden `role="status"` region announces only copy results and errors ("Copied 3 sentences", "Couldn't copy"). The display itself is **not** a live region. Otherwise every mouse hover, and the idle ticker, would flood screen-reader users. Selection changes are announced through focus, by the option names.
-- **Not by color alone:** lit keys use the accent fill. For keyboard selections the key at the end carries a notch, alongside the focus ring (design.md); under the mouse the pointer marks the end. The display always states the amount in text, meeting WCAG 1.4.1.
+- **Not by color alone:** lit keys use the accent fill, and there is no end marker on the keys. The selection is also stated in text: on the display ("Copy 3 sentences"), through the focused option's name for keyboard and screen-reader users, and in the copy key's name on touch. That text equivalent is what meets WCAG 1.4.1.
 - **Touch copy key:** a native `<button>` with `aria-label` "Copy N <unit>". It is hidden from the accessibility tree while there is no selection.
 
 ## Text generation

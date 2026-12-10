@@ -46,10 +46,8 @@
   --display-ink: #f3f3f0;
   --display-dim: #8b8b88;
 
-  /* Accent: per-theme shades (spec/design.md → Accent colors).
-     --on-accent marks things drawn on a lit key, like the selection notch. */
+  /* Accent: per-theme shades (spec/design.md → Accent colors). */
   --accent: light-dark(#d9440f, #ff6a2b);
-  --on-accent: light-dark(#1c1c1a, #121213);
 
   /* Lighting: one source, top left.
      A cap is a beveled side wall (the cap element) around a slightly dished
@@ -177,17 +175,14 @@
 /* Accent choices (orange is the default above). */
 [data-accent='orange'] {
   --accent: light-dark(#d9440f, #ff6a2b);
-  --on-accent: light-dark(#1c1c1a, #121213);
 }
 
 [data-accent='navy'] {
   --accent: light-dark(#26386b, #86a2ea);
-  --on-accent: light-dark(#f4f2ec, #121213);
 }
 
 [data-accent='ochre'] {
   --accent: light-dark(#9c6a28, #d6a05f);
-  --on-accent: light-dark(#f4f2ec, #121213);
 }
 
 /* More contrast: solid ink, thicker key edges, no grain or glow. */

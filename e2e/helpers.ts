@@ -11,9 +11,12 @@ export async function open(page: Page) {
 
 /** Clipboard contents (Chromium only), or null where tests can't read it. */
 export async function readClipboard(page: Page, browserName: string): Promise<string | null> {
-  if (browserName !== 'chromium') return null;
+  if (browserName !== 'chromium') return null; // includes touch-chromium
   return page.evaluate(() => navigator.clipboard.readText());
 }
 
 export const sentenceCount = (text: string) => text.split(/(?<=\.) (?=[A-Z])/).length;
 export const paragraphCount = (text: string) => text.split('\n\n').length;
+
+export const copyKey = (page: Page) => page.locator('[data-copy]');
+export const copyWrap = (page: Page) => page.locator('[data-copy-wrap]');

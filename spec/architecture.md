@@ -104,7 +104,7 @@ export default defineConfig({
 `playwright.config.ts` runs against `vite preview` (production build, correct base path), with `webServer` configured to start it.
 
 - Clipboard assertions run in Chromium with `permissions: ['clipboard-read', 'clipboard-write']`. Firefox and WebKit can't read the clipboard reliably in tests, so there they assert the confirmation UI instead.
-- Touch specs use a project with `hasTouch: true` and a phone viewport.
+- Touch specs (`e2e/touch.spec.ts`) run in two phone projects: `touch-chromium` (Pixel 7, reads the clipboard, drives finger drags through CDP) and `touch-webkit` (iPhone SE, 320 × 568, the smallest supported size). The axe scan runs in them too, so the touch layout and copy key are scanned. Desktop projects skip the touch spec.
 - Include `@axe-core/playwright` scans of each tab and the open preferences dialog.
 
 ## Deployment
