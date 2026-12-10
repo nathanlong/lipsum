@@ -58,7 +58,8 @@ body:has(> #app) {
 
 .keys__row {
   display: grid;
-  grid-template-columns: 1fr 64px;
+  /* The label column grows rather than overflowing under text spacing. */
+  grid-template-columns: 1fr minmax(64px, max-content);
   column-gap: 12px;
   align-items: start;
 }
@@ -185,15 +186,19 @@ body:has(> #app) {
  * by side so every key keeps a usable height.
  */
 @media (orientation: landscape) and (max-height: 560px) {
+  /* Sized so 1280 × 800 at 200 % browser zoom (640 × 400) fits unscaled, so
+     zoomed text really reaches 200 % (WCAG 1.4.4). */
   .device {
     width: auto;
-    grid-template-columns: 196px 420px;
+    padding: 20px 18px 16px;
+    grid-template-columns: 172px 392px;
     grid-template-rows: auto auto 1fr;
     grid-template-areas:
       'header keys'
       'display keys'
       'footer keys';
-    column-gap: 24px;
+    column-gap: 20px;
+    row-gap: 14px;
     align-items: start;
   }
 
@@ -207,12 +212,9 @@ body:has(> #app) {
     align-items: flex-start;
     justify-content: center;
     gap: 8px;
-    min-height: 96px;
-    padding: 12px 14px;
-  }
-
-  .display .display__text {
-    white-space: normal;
+    min-height: 88px;
+    padding: 12px;
+    font-size: 20px;
   }
 
   .keys {
@@ -238,7 +240,7 @@ body:has(> #app) {
 
   .keys__row--words {
     grid-column: 1 / -1;
-    grid-template-columns: 300px 1fr;
+    grid-template-columns: 280px 1fr;
     align-items: end;
   }
 

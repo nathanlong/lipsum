@@ -12,6 +12,7 @@ Served at **https://nathan-long.com/lipsum/** from GitHub Pages: the project pag
 | [behavior.md](behavior.md)         | UI, interaction (mouse, touch, keyboard), text generation, preferences, offline              |
 | [design.md](design.md)             | Visual direction: aluminum, keycaps, display; materials, tokens, type, whimsy                |
 | [data.md](data.md)                 | The **Data** tab: fake names, contact info and addresses                                     |
+| [accessibility.md](accessibility.md) | Accessibility audit: automated checks, findings, the manual VoiceOver script            |
 | [plan.md](plan.md)                 | Development milestones, in order, with done criteria                                         |
 | [future.md](future.md)             | Ideas beyond the initial build: records, configurable counts, more data types, other locales |
 

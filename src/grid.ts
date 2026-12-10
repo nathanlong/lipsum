@@ -369,7 +369,12 @@ export function mountDevice(root: HTMLElement, { generateText }: DeviceOptions) 
   keys.addEventListener('click', (e) => {
     const sel = selectionOf(e.target as Element);
     if (!sel) return;
-    if (lastPressTouch) return; // a tap only selects; the copy key copies
+    // Screen readers activate with a bare click (no pointerdown), so a click
+    // always selects too.
+    if (lastPressTouch) {
+      setSelection(sel, 'touch'); // a tap only selects; the copy key copies
+      return;
+    }
     setSelection(sel, 'pointer');
     copy(sel);
   });
@@ -445,6 +450,13 @@ export function mountDevice(root: HTMLElement, { generateText }: DeviceOptions) 
   fitToViewport();
   // Web fonts change the device's height; refit once they've loaded.
   document.fonts?.ready.then(fitToViewport);
+  // So does the display wrapping to two lines (user text spacing, text-only zoom).
+  let displayHeight = display.offsetHeight;
+  new ResizeObserver(() => {
+    if (display.offsetHeight === displayHeight) return; // zoom changes alone don't count
+    displayHeight = display.offsetHeight;
+    fitToViewport();
+  }).observe(display);
 
   renderKeys();
   renderDisplay();

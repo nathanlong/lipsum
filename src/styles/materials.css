@@ -317,9 +317,10 @@
 }
 
 .display__text {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: clip;
+  /* One line normally; wraps rather than clipping under user text spacing
+     or larger fonts (WCAG 1.4.12). The device refits when the display grows. */
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .display__dim {
@@ -484,12 +485,15 @@
 /* ── Preferences: user and OS settings ────────────────────────────────── */
 
 @media (prefers-reduced-motion: reduce) {
+  /* !important: a user preference must beat every component's own transition
+     (e.g. the copy key's rise). */
   .key,
   .key__cap,
   .switch__thumb,
   .knob,
   .screw {
-    transition: none;
+    /* biome-ignore lint/complexity/noImportantStyles: a user motion preference must win over component transitions */
+    transition: none !important;
   }
 
   .display__ticker {
