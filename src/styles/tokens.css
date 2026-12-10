@@ -88,6 +88,8 @@
   --sheen: light-dark(rgb(255 255 255 / 0.35), rgb(255 255 255 / 0.06));
   --bevel-hi: light-dark(rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.1));
   --bevel-lo: light-dark(rgb(0 0 0 / 0.15), rgb(0 0 0 / 0.45));
+  --screw-hole: light-dark(#6f706e, #0c0c0d);
+  --screw-slot: light-dark(rgb(0 0 0 / 0.6), rgb(0 0 0 / 0.85));
   --cast: light-dark(rgb(0 0 0 / 0.35), rgb(0 0 0 / 0.65));
   --drop: light-dark(rgb(0 0 0 / 0.18), rgb(0 0 0 / 0.5));
 

@@ -18,5 +18,23 @@ export async function readClipboard(page: Page, browserName: string): Promise<st
 export const sentenceCount = (text: string) => text.split(/(?<=\.) (?=[A-Z])/).length;
 export const paragraphCount = (text: string) => text.split('\n\n').length;
 
+/** The idle hint: "Choose an amount" (Text tab), "… or a value" (both panels). */
+export const HINT = /^Choose an amount( or a value)?$/;
+
+/**
+ * Tab until focus enters the key grid. With tabs (phones) the switch comes
+ * first; side by side there's no switch.
+ */
+export async function tabIntoKeys(page: Page) {
+  for (let i = 0; i < 4; i++) {
+    await page.keyboard.press('Tab');
+    const inKeys = await page.evaluate(
+      () => document.activeElement?.closest('[role="listbox"]') !== null,
+    );
+    if (inKeys) return;
+  }
+  throw new Error('Tab never reached the key grid');
+}
+
 export const copyKey = (page: Page) => page.locator('[data-copy]');
 export const copyWrap = (page: Page) => page.locator('[data-copy-wrap]');

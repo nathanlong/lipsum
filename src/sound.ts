@@ -56,6 +56,46 @@ export function keyClick(phase: keyof typeof VOICES) {
 }
 
 /**
+ * A screw landing on the table: a few small metallic tinks, each quieter, as
+ * it bounces. Inharmonic sine partials (a small steel part rings like a tiny
+ * bar, not a string). Times match the fall animation.
+ */
+export const SCREW_BOUNCES = [
+  { at: 0.42, gain: 0.16 },
+  { at: 0.56, gain: 0.07 },
+  { at: 0.63, gain: 0.03 },
+] as const;
+const PARTIALS = [
+  { ratio: 1, gain: 1, decay: 0.09 },
+  { ratio: 2.76, gain: 0.5, decay: 0.05 },
+  { ratio: 5.4, gain: 0.25, decay: 0.03 },
+] as const;
+
+export function screwDrop() {
+  try {
+    ctx ??= new AudioContext();
+    if (ctx.state === 'suspended') void ctx.resume();
+    const base = vary(2900, PITCH_SPREAD);
+    for (const bounce of SCREW_BOUNCES) {
+      const t = ctx.currentTime + bounce.at;
+      for (const partial of PARTIALS) {
+        const osc = ctx.createOscillator();
+        osc.frequency.value = base * partial.ratio;
+        const env = ctx.createGain();
+        env.gain.setValueAtTime(0.0001, t);
+        env.gain.exponentialRampToValueAtTime(bounce.gain * partial.gain, t + 0.002);
+        env.gain.exponentialRampToValueAtTime(0.0001, t + partial.decay);
+        osc.connect(env).connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + partial.decay + 0.01);
+      }
+    }
+  } catch {
+    // No audio available: decoration only.
+  }
+}
+
+/**
  * Click sounds for ordinary controls (the ⚙ key, the preferences panel):
  * a press on pointer-down or key-down, a release on pointer-up or key-up.
  * `selector` picks which elements inside `root` count as controls.

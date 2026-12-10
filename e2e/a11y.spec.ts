@@ -4,7 +4,7 @@
  */
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
-import { display, key, open, status } from './helpers.ts';
+import { display, key, open, status, tabIntoKeys } from './helpers.ts';
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
 const axe = (page: Page) => new AxeBuilder({ page }).withTags(TAGS).analyze();
@@ -20,7 +20,7 @@ for (const scheme of ['light', 'dark'] as const) {
     expect((await axe(page)).violations).toEqual([]);
 
     // With a selection: lit keys, the display tag and (on touch) the raised copy key.
-    await page.keyboard.press('Tab');
+    await tabIntoKeys(page);
     await page.keyboard.press('ArrowDown');
     await expect(key(page, '1 sentence')).toHaveAttribute('aria-selected', 'true');
     expect((await axe(page)).violations).toEqual([]);
@@ -41,8 +41,7 @@ for (const scheme of ['light', 'dark'] as const) {
 
 test('the accessibility tree: one listbox of three labelled groups', async ({ page }) => {
   await open(page);
-  await expect(page.getByRole('main')).toMatchAriaSnapshot(`
-    - heading "lipsum" [level=1]
+  await expect(page.getByRole('listbox')).toMatchAriaSnapshot(`
     - listbox "Amount to copy":
       - group "words":
         - option "1 word"
@@ -61,10 +60,36 @@ test('the accessibility tree: one listbox of three labelled groups', async ({ pa
         - option "2 paragraphs"
         - option "3 paragraphs"
         - option "4 paragraphs"
-    - button "Preferences"
   `);
   await expect(page.getByRole('listbox')).toHaveAccessibleDescription('Press Enter to copy');
   await expect(page.locator('[role="option"][tabindex="0"]')).toHaveCount(1);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('lipsum');
+  await expect(page.getByRole('button', { name: 'Preferences' })).toBeVisible();
+});
+
+test('side by side: two labelled regions; with tabs: a tab list and its panel', async ({
+  page,
+}, info) => {
+  await open(page);
+  if (!info.project.use.hasTouch) {
+    // Desktop viewport: both panels (the Data chunk loads at once), no switch.
+    await expect(page.getByRole('tablist')).toHaveCount(0);
+    await expect(page.getByRole('region', { name: 'text' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'data' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 3 })).toHaveText([
+      'person & contact',
+      'address',
+    ]);
+    return;
+  }
+  // Phone: a tab switch; only the selected panel is exposed.
+  await expect(page.getByRole('tablist', { name: 'Mode' })).toMatchAriaSnapshot(`
+    - tablist "Mode":
+      - tab "text" [selected]
+      - tab "data"
+  `);
+  await expect(page.getByRole('tabpanel', { name: 'text' })).toBeVisible();
+  await expect(page.getByRole('tabpanel')).toHaveCount(1);
 });
 
 test('only copy results are announced; hovering is silent', async ({ page }, info) => {

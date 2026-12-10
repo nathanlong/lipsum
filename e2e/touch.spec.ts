@@ -3,6 +3,7 @@ import {
   copyKey,
   copyWrap,
   display,
+  HINT,
   key,
   open,
   readClipboard,
@@ -53,7 +54,7 @@ test('a tap outside the grid clears and lowers the copy key', async ({ page }) =
   await key(page, '2 sentences').tap();
   await expect(copyWrap(page)).toHaveClass(/is-raised/);
   await page.touchscreen.tap(4, 4);
-  await expect(display(page)).toHaveText('Choose an amount');
+  await expect(display(page).locator('.display__text')).toHaveText(HINT);
   await expect(copyWrap(page)).not.toHaveClass(/is-raised/);
   await expect(copyWrap(page)).toHaveAttribute('inert', '');
 });
@@ -113,4 +114,21 @@ test('fits portrait and landscape with every target ≥ 24 px', async ({ page })
     expect(m.outside, `${size.width}×${size.height} overflows`).toBe(false);
     expect(m.smallest, `${size.width}×${size.height} smallest target`).toBeGreaterThanOrEqual(24);
   }
+});
+
+test('Data on a phone: tap the switch, then a tap on a row copies its preview', async ({
+  page,
+  browserName,
+}) => {
+  await open(page);
+  await page.getByRole('tab', { name: 'data' }).tap();
+  const email = page.locator('.key--row[data-type="email"]');
+  await expect(email).toBeVisible();
+  const preview = await email.locator('.tape__value').textContent();
+  await email.tap();
+  await expect(page.getByRole('status')).toHaveText('Copied email');
+  const clip = await readClipboard(page, browserName);
+  if (clip !== null) expect(clip).toBe(preview);
+  await expect(page.locator('[data-copy-wrap]')).toBeHidden(); // Text's copy key
+  await expect(page.getByRole('button', { name: 'Shuffle all values' })).toBeVisible();
 });

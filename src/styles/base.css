@@ -19,6 +19,12 @@ body {
   min-height: 100dvh;
 }
 
+/* Components set their own display; [hidden] must still hide them. */
+[hidden] {
+  /* biome-ignore lint/complexity/noImportantStyles: hidden means hidden, whatever the component's display */
+  display: none !important;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;

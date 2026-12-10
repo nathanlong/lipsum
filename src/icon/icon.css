@@ -1,0 +1,64 @@
+/* Dev-only icon render source (src/icon/icon.ts). */
+
+/*
+ * No grain in any rendered image. At icon sizes it's invisible after
+ * downsampling, and its noise barely compresses: it made the PNGs (and the
+ * share image) several times larger.
+ */
+:root {
+  --grain-dark: none;
+  --grain-light: none;
+}
+
+html,
+body {
+  margin: 0;
+  background: transparent;
+}
+
+#icon {
+  display: grid;
+  place-items: start;
+}
+
+/* A square stage with the key tray centered; transparent or chassis metal. */
+.icon-stage {
+  width: var(--stage);
+  height: var(--stage);
+  display: grid;
+  place-items: center;
+}
+
+.icon-stage.chassis {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* The word key at its size on the device. */
+.icon-tray .key {
+  width: 52px;
+}
+
+/* Favicon sizes: soft falloff turns to mush at 16–32px. */
+.icon-small .icon-tray {
+  padding: 3px;
+  background: var(--tray-floor);
+}
+
+.icon-small .key {
+  background: linear-gradient(160deg, var(--tile-hi), var(--tile-lo));
+}
+
+.icon-small .key .key__cap::before {
+  background: var(--accent);
+}
+
+/* Share image: the device on its table. */
+.icon-device body {
+  background: var(--table);
+}
+
+.icon-device #icon {
+  height: 100dvh;
+  place-items: center;
+}

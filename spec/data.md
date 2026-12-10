@@ -4,14 +4,16 @@ A second tab, next to **Text**, that copies a single piece of fake US data with 
 
 ## Switching tabs
 
-- A tab bar at the top of the panel: **Text | Data**. It uses the ARIA tabs pattern (`role="tablist"`, Left/Right arrows move between tabs, the active tab panel follows).
+- **When there's room, there are no tabs.** If the viewport is at least 860 × 561 px (`WIDE_QUERY`), the device widens and shows both panels side by side under one display: Text on the left, Data on the right. Each panel is a region labelled by its silkscreen title (`text`, `data`). The switch, the hash and the stored tab only matter in the tab layout; they're still tracked, so narrowing the window restores the last tab.
+- Otherwise (phones, short landscape, narrow windows) a switch at the top of the panel chooses **Text | Data**. It uses the ARIA tabs pattern (`role="tablist"`, Left/Right/Home/End move between tabs, the active tab panel follows); clicking the switch's track flips it too.
 - Visually a two-position slide switch (design.md). Semantically it's ARIA tabs with **automatic activation**.
 - The active tab is mirrored in the URL hash (`#text`, `#data`), so a link or bookmark can open the Data tab directly.
   - Switching tabs updates the hash with `history.replaceState`, so flipping tabs doesn't fill the back history.
   - A `hashchange` listener still handles links and hand-edited URLs.
   - With no hash, the app opens the last-used tab (stored in `localStorage` under `lipsum:ui`).
 - Each tab keeps its own state: the Text tab its selection, the Data tab its focused row. Switching tabs never copies anything.
-- **Loading:** the Data chunk is lazy-loaded. While it loads (e.g. on a first visit straight to `#data`), the display shows `LOADING…` and the rows are not rendered yet. If the chunk fails to load (offline before it was cached), the display says so and offers a retry.
+- **Loading:** the Data chunk is lazy-loaded the first time the Data panel is shown (at once, side by side). While it loads, the panel shows `loading…` and, with tabs, the display shows `LOADING…`. If the chunk fails to load (offline before it was cached), the panel says so with a **retry** button, and with tabs the display shows `COULDN’T LOAD`.
+- **One display, two panels:** whichever panel was used most recently (hover or focus) owns the display; when it has nothing to show, the other visible panel's selection shows, then the hint: `Choose an amount or a value` side by side, `Choose an amount` / `Choose a value` with tabs.
 
 ## Layout & interaction
 
@@ -27,7 +29,6 @@ One click copies one value. Each type is a row that shows its label and a **prev
   Last name     Okafor
   Email         maria.alvarez@example.com   ← hovered / focused
   Phone         (312) 555-0147
-  Username      malvarez42
   Company       Bright Harbor Supply Co.
   Job title     Senior Product Designer
   ADDRESS
@@ -50,6 +51,7 @@ One click copies one value. Each type is a row that shows its label and a **prev
 ### Keyboard & screen readers
 
 - The rows are native `<button>`s in a list, with one tab stop and a roving `tabindex`. **Up/Down** move between rows; **Home/End** go to the first/last row. **Enter/Space** copies (native button activation).
+- Each row is described by a hidden hint, "Enter to copy. R for a new value."
 - **R** regenerates the focused row's value without copying it. It's active only while focus is in the list, which satisfies WCAG 2.1.4 (character key shortcuts). The display tag shows the hint `R new` while a row has focus (short enough to fit next to `COPY FULL ADDRESS`).
 - Each row's accessible name is the type and the value ("Email, maria.alvarez@example.com"). After a copy, the shared `role="status"` region announces "Copied email". The row then gets a new value, which is read the next time the row is focused.
 - The section headings ("Person & contact", "Address") are real headings (`<h3>`), so screen-reader users can jump between them.
@@ -65,7 +67,6 @@ One click copies one value. Each type is a row that shows its label and a **prev
 | Last name  | `Okafor`                    | ~200 common US surnames (Census surname data, public domain)                                                                                                                                                                                                             |
 | Email      | `maria.alvarez@example.com` | Built from a generated name. Patterns: `first.last`, `firstlast`, `flast`, `first_last42`. Domain is **always** `example.com`, `example.net` or `example.org` (reserved by RFC 2606, so mail can never reach anyone). Accents are stripped and the address is lowercase. |
 | Phone      | `(312) 555-0147`            | Real area code from a curated list. The exchange + line is **always** in `555-0100`–`555-0199`, which is reserved for fiction.                                                                                                                                           |
-| Username   | `malvarez42`                | Derived from a name; optional 2-digit suffix                                                                                                                                                                                                                             |
 | Company    | `Bright Harbor Supply Co.`  | `{Adjective} {Noun} {Industry?} {Suffix}` from word lists, which avoids real brand names. Suffixes: Inc., LLC, Co., Group, Partners                                                                                                                                      |
 | Job title  | `Senior Product Designer`   | `{Level?} {Area} {Role}`, e.g. Junior/Senior/Lead × Product/Data/Marketing × Designer/Engineer/Manager                                                                                                                                                                   |
 
@@ -83,9 +84,9 @@ One click copies one value. Each type is a row that shows its label and a **prev
 
 ## Generator design
 
-- `src/data/` holds the word lists (`names.ts`, `places.ts`, `company.ts`, …) and `generators.ts`.
+- `src/data/` holds the word lists (`names.ts`, `places.ts`, `words.ts`) and `generators.ts`; `panel.ts` is the UI.
 - Every generator is pure and takes an injected `rng`, like the text generator.
-- Generators are built on composable "entity" builders: `makePerson(rng)` returns `{ first, last, email, phone, username, company, jobTitle }`, and `makeAddress(rng)` returns `{ street, unit?, city, state, zip }`. Single-value types pick one field from a freshly built entity. That keeps a possible future **Records** feature ([future.md](future.md)) a formatting layer, not a rewrite.
+- Generators are built on composable "entity" builders: `makePerson(rng)` returns `{ first, last, email, phone, company, jobTitle }`, and `makeAddress(rng)` returns `{ street, unit?, city, state, zip }`. Single-value types pick one field from a freshly built entity. That keeps a possible future **Records** feature ([future.md](future.md)) a formatting layer, not a rewrite.
 - No Faker or other data library. Even Faker's English locale alone is far larger than this whole app; curated lists keep the data at roughly 10–15 KB gzipped.
 - The data module is **lazy-loaded** with a dynamic `import()` the first time the Data tab opens, so the Text tab's initial bundle stays tiny. The PWA precaches the chunk, so it still works offline.
 
@@ -95,7 +96,7 @@ Unit tests assert these on many seeded samples:
 
 - Emails only use `example.com`/`.net`/`.org`.
 - Phone numbers only use `555-0100`–`555-0199`.
-- Every full address has a matching city/state/ZIP triple from the place table.
+- Every full address has a matching city/state/ZIP triple from the place table, and every ZIP in the table starts with a 3-digit prefix its state really uses (USPS ranges).
 - No company name exactly matches an entry on a small deny-list of well-known brands.
 
 ## Future

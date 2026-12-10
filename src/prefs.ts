@@ -21,7 +21,7 @@ export interface Prefs {
 }
 
 export const DEFAULTS: Readonly<Prefs> = Object.freeze({
-  startWithLorem: true,
+  startWithLorem: false,
   htmlParagraphs: false,
   theme: 'system',
   accent: 'orange',

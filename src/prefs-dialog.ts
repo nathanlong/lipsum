@@ -49,7 +49,7 @@ export function prefsDialogMarkup(): string {
       <form class="prefs__panel chassis" method="dialog" data-prefs-form>
         <div class="prefs__head">
           <h2 id="prefs-title" class="wordmark prefs__title">preferences</h2>
-          <button type="submit" class="prefs__close">close</button>
+          <div class="tray tray--single"><button type="submit" class="key key--text">close</button></div>
         </div>
         <section class="prefs__section" aria-labelledby="prefs-text">
           <h3 id="prefs-text" class="silk prefs__heading">text</h3>

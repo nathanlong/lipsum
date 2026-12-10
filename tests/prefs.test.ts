@@ -36,7 +36,7 @@ const custom: Prefs = {
 describe('defaults', () => {
   it('match the spec', () => {
     expect(DEFAULTS).toEqual({
-      startWithLorem: true,
+      startWithLorem: false,
       htmlParagraphs: false,
       theme: 'system',
       accent: 'orange',

@@ -46,10 +46,7 @@ test('preferences change the copied text', async ({ page, browserName }) => {
   await key(page, '3 words').click();
   await expect(display(page)).toContainText('Copied 3 words');
   const words = await readClipboard(page, browserName);
-  if (words !== null) {
-    expect(words.split(' ')).toHaveLength(3);
-    expect(words).not.toBe('Lorem Ipsum Dolor');
-  }
+  if (words !== null) expect(words).toBe('Lorem Ipsum Dolor');
 
   await key(page, '2 paragraphs').click();
   await expect(display(page)).toContainText('Copied 2 paragraphs');
@@ -57,16 +54,21 @@ test('preferences change the copied text', async ({ page, browserName }) => {
   if (html !== null) {
     expect(html.split('\n')).toHaveLength(2);
     for (const line of html.split('\n')) expect(line).toMatch(/^<p>.+<\/p>$/);
-    expect(html.startsWith('<p>Lorem ipsum dolor sit amet')).toBe(false);
+    expect(html.startsWith('<p>Lorem ipsum dolor sit amet, consectetur adipiscing elit.')).toBe(
+      true,
+    );
   }
 });
 
-test('defaults: starts with Lorem ipsum, plain paragraphs', async ({ page, browserName }) => {
+test('defaults: random text (no Lorem ipsum opening), plain paragraphs', async ({
+  page,
+  browserName,
+}) => {
   await key(page, '2 paragraphs').click();
   await expect(display(page)).toContainText('Copied 2 paragraphs');
   const text = await readClipboard(page, browserName);
   if (text !== null) {
-    expect(text.startsWith('Lorem ipsum dolor sit amet, consectetur adipiscing elit.')).toBe(true);
+    expect(text.startsWith('Lorem ipsum dolor sit amet, consectetur adipiscing elit.')).toBe(false);
     expect(paragraphCount(text)).toBe(2);
     expect(text).not.toContain('<p>');
   }
@@ -115,7 +117,7 @@ test('the dialog reflects saved preferences when reopened', async ({ page }) => 
   await page.reload();
   await openPrefs(page);
   await expect(dialog(page).getByRole('switch', { name: /Key click/ })).not.toBeChecked();
-  await expect(dialog(page).getByRole('switch', { name: /Start with/ })).toBeChecked();
+  await expect(dialog(page).getByRole('switch', { name: /Start with/ })).not.toBeChecked();
   await expect(dialog(page).getByRole('radio', { name: 'orange' })).toBeChecked();
 });
 

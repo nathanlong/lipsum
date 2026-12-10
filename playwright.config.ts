@@ -16,6 +16,9 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${PORT}/lipsum/`,
     trace: 'retain-on-failure',
+    // A service worker would serve cached files and outlive page.route(); only
+    // e2e/pwa.spec.ts turns it on.
+    serviceWorkers: 'block',
   },
   projects: [
     // Desktop: mouse and keyboard.

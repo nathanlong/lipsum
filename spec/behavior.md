@@ -2,7 +2,7 @@
 
 ## Layout
 
-A single centered device with a **text | data** tab switch at the top. This document covers the **Text** tab; the Data tab is specified in [data.md](data.md), and the visual treatment in [design.md](design.md). The Text tab is modeled on Little Ipsum. The default (and for v1, fixed) layout is 5 words / 5 sentences / 4 paragraphs. Make the counts constants in one place so they can become configurable later ([future.md](future.md)).
+A single centered device: Text and Data side by side when the viewport fits both, otherwise a **text | data** tab switch at the top (data.md → Switching tabs). This document covers the **Text** tab; the Data tab is specified in [data.md](data.md), and the visual treatment in [design.md](design.md). The Text tab is modeled on Little Ipsum. The default (and for v1, fixed) layout is 5 words / 5 sentences / 4 paragraphs. Make the counts constants in one place so they can become configurable later ([future.md](future.md)).
 
 ```
   lipsum            ◉ text ○ data     ← wordmark · tab switch
@@ -106,7 +106,7 @@ Stored in `localStorage` under `lipsum:prefs` as `{ version: 1, ... }`. Invalid 
 
 | Preference                               | Type                                                        | Default  |
 | ---------------------------------------- | ----------------------------------------------------------- | -------- |
-| Start with "Lorem ipsum dolor sit amet…" | boolean                                                     | `true`   |
+| Start with "Lorem ipsum dolor sit amet…" | boolean                                                     | `false`   |
 | Wrap paragraphs in `<p>` tags            | boolean                                                     | `false`  |
 | Theme                                    | `system` \| `silver` (light) \| `graphite` (dark)           | `system` |
 | Accent color                             | `orange` \| `navy` \| `ochre` (per-theme shades, design.md) | `orange` |

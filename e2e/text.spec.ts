@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import {
   display,
+  HINT,
   key,
   open,
   paragraphCount,
@@ -15,7 +16,7 @@ test.beforeEach(async ({ page }) => {
 
 test.describe('mouse', () => {
   test('hover selects cumulatively; click copies that amount', async ({ page, browserName }) => {
-    await expect(display(page)).toHaveText('Choose an amount');
+    await expect(display(page).locator('.display__text')).toHaveText(HINT);
 
     await key(page, '3 sentences').hover();
     await expect(display(page)).toContainText('Copy 3 sentences');
@@ -28,9 +29,6 @@ test.describe('mouse', () => {
 
     const clip = await readClipboard(page, browserName);
     if (clip !== null) {
-      expect(clip.startsWith('Lorem ipsum dolor sit amet, consectetur adipiscing elit.')).toBe(
-        true,
-      );
       expect(sentenceCount(clip)).toBe(3);
     }
   });
@@ -57,14 +55,14 @@ test.describe('mouse', () => {
     await key(page, '4 words').click();
     await expect(display(page)).toContainText('Copied 4 words');
     const clip = await readClipboard(page, browserName);
-    if (clip !== null) expect(clip).toBe('Lorem Ipsum Dolor Sit');
+    if (clip !== null) expect(clip).toMatch(/^[A-Z][a-z]+( [A-Z][a-z]+){3}$/);
   });
 
   test('leaving the grid clears the selection', async ({ page }) => {
     await key(page, '2 paragraphs').hover();
     await expect(display(page)).toContainText('Copy 2 paragraphs');
     await page.mouse.move(5, 5);
-    await expect(display(page)).toHaveText('Choose an amount');
+    await expect(display(page).locator('.display__text')).toHaveText(HINT);
     await expect(page.locator('.is-lit')).toHaveCount(0);
   });
 
@@ -121,7 +119,7 @@ test.describe('keyboard', () => {
     if (clip !== null) expect(sentenceCount(clip)).toBe(2);
 
     await page.keyboard.press('Escape');
-    await expect(page.locator('[aria-selected="true"]')).toHaveCount(0);
+    await expect(page.locator('[role="option"][aria-selected="true"]')).toHaveCount(0);
     await expect(key(page, '2 sentences')).toBeFocused();
   });
 
@@ -178,7 +176,7 @@ test.describe('clipboard failure', () => {
     const manual = page.getByLabel('couldn’t copy: select and copy this text');
     await expect(manual).toBeVisible();
     await expect(manual).toBeFocused();
-    expect(await manual.inputValue()).toMatch(/^Lorem ipsum dolor sit amet/);
+    expect(sentenceCount(await manual.inputValue())).toBe(2);
 
     // Escape closes it and returns focus to the grid.
     await page.keyboard.press('Escape');

@@ -16,6 +16,7 @@ The semantics are specified in [behavior.md](behavior.md) → Keyboard & screen 
 | 400 % zoom (320 × 200) and 320 × 256 reflow: no scrolling, nothing clipped | viewport |
 | Text spacing (1.4.12): "Copied 4 paragraphs ✓" wraps, nothing clipped, device refits | injected override CSS |
 | Targets ≥ 24 px, portrait and landscape, at 320 × 568 | `e2e/touch.spec.ts` |
+| Idle ticker (2.2.2): starts after 30 s idle, `aria-hidden`, real text kept for screen readers, nothing announced, any input stops it; never under reduced motion | `e2e/polish.spec.ts`, Playwright's fake clock |
 
 ## Findings fixed in M5
 

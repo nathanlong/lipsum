@@ -74,14 +74,14 @@ The semantics were built in M3. This milestone is the audit pass.
 ## M7 — PWA
 
 - `vite-plugin-pwa` config with the manifest and icons (192, 512, maskable, favicon.svg).
-- Icons and the favicon come from Nathan. Use simple placeholders until then, and ask for the final art when this milestone starts.
+- Icons, favicons and the share image are rendered from a lit word key by `npm run icons` (architecture.md → Icons), so they follow the style and regenerate with one command.
 
-**Done when:** Lighthouse reports the app as installable, and with devtools offline a reload still works and copying still works.
+**Done when:** Chrome reports no installability errors (Lighthouse's PWA audit has been retired; `e2e/pwa.spec.ts` asks Chrome directly), and with the network offline a reload still works and copying still works.
 
 ## M8 — Polish
 
 - Fill any gaps in the e2e suite (each earlier milestone adds its own specs).
-- Whimsy pass: idle display ticker (`aria-hidden`, stops on any input), screw turn, haptics on copy. Motion is disabled under reduced motion.
+- Whimsy pass: idle display ticker (`aria-hidden`, stops on any input), loose screws (click to unscrew; they fall out), haptics on copy. Motion is disabled under reduced motion.
 - Lighthouse pass (performance, a11y, best practices ≥ 95); check bundle size.
 - Meta tags (title, description, Open Graph), README.
 
@@ -91,9 +91,10 @@ The semantics were built in M3. This milestone is the audit pass.
 
 - `tabs.ts`: ARIA tab bar, `#text`/`#data` hash sync, last-used tab in `lipsum:ui`.
 - Curate the word lists: names, area codes, ~150-place table, street parts, company and job-title parts.
-- `src/data/generators.ts` with `makePerson` / `makeAddress` + the 13 single-value types.
+- `src/data/generators.ts` with `makePerson` / `makeAddress` + the 12 single-value types (username was dropped).
 - Unit tests, including the safety rules in data.md (reserved email domains and phone range, consistent city/state/ZIP).
-- Data list UI (long flat keys with tape-label values, slide-switch tabs, knurled shuffle knob with split-flap roll): preview rows, click/tap to copy, refresh after copy, Shuffle all, keyboard (Up/Down/Home/End/Enter/R).
+- Layout change (decided at M9): when the viewport fits both (≥ 860 × 561), show Text and Data side by side with no switch; the switch only appears on smaller screens.
+- Data list UI (long flat keys with tape-label values, slide-switch tabs, knurled shuffle knob with scramble-then-reveal): preview rows, click/tap to copy, refresh after copy, Shuffle all, keyboard (Up/Down/Home/End/Enter/R).
 - Lazy-load the Data chunk with a loading/error state; check that the PWA precaches it.
 - E2E: switch tabs, copy an email, assert the clipboard matches the preview and the row refreshes.
 

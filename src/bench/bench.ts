@@ -121,7 +121,7 @@ function controls(): string {
   return `<div class="chassis bench-surface bench-controls">
     <div><p class="silk bench-caption">switch: text</p>${sw(1)}</div>
     <div><p class="silk bench-caption">switch: data</p>${sw(2)}</div>
-    <div><p class="silk bench-caption">knob (click to turn)</p><button type="button" class="knob" aria-label="Shuffle all"></button></div>
+    <div><p class="silk bench-caption">knob (click to turn)</p><button type="button" class="knob" aria-label="Shuffle all"><span class="knob__ridges"></span><span class="knob__cap"><span class="knob__mark"></span></span></button></div>
     <div><p class="silk bench-caption">leds</p><span class="led"></span> <span class="led is-on"></span></div>
   </div>`;
 }
