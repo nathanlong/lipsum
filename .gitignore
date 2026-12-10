@@ -1,0 +1,16 @@
+# Dependencies & build output
+node_modules/
+dist/
+*.local
+
+# Test output
+coverage/
+test-results/
+playwright-report/
+
+# OS / editor
+.DS_Store
+
+# Reference photos are copyrighted inspiration material, never committed.
+# The grain textures move to src/assets/textures/ in M2 (see spec/design.md).
+jk-src/

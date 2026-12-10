@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>lipsum</title>
+  <!-- Placeholder icon (final art comes in M7). -->
+  <rect width="32" height="32" rx="7" fill="#b8b9b7"/>
+  <rect x="6" y="7" width="4" height="3" rx="1" fill="#d9440f"/>
+  <rect x="12" y="7" width="4" height="3" rx="1" fill="#d9440f"/>
+  <rect x="18" y="7" width="4" height="3" rx="1" fill="#f4f2ec"/>
+  <rect x="24" y="7" width="2" height="3" rx="1" fill="#f4f2ec"/>
+  <rect x="6" y="13" width="20" height="2" rx="1" fill="#f4f2ec"/>
+  <rect x="6" y="17" width="20" height="2" rx="1" fill="#f4f2ec"/>
+  <rect x="6" y="21" width="20" height="5" rx="1.5" fill="#f4f2ec"/>
+</svg>
