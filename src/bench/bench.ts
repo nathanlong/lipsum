@@ -12,7 +12,6 @@ import { ACCENTS, type Accent, PAIRS, THEMES, type Theme } from './pairs.ts';
 
 const STATES = [
   { name: 'rest', cls: '' },
-  { name: 'hover', cls: 'is-hover' },
   { name: 'lit', cls: 'is-lit' },
   { name: 'lit + end', cls: 'is-lit is-end' },
   { name: 'pressed', cls: 'is-pressed' },
@@ -59,12 +58,9 @@ function device(): string {
       </div>
       <div class="display"><span class="display__text">Copy 2 words</span><span class="display__tag" aria-hidden="true">W 02</span></div>
       <div class="keys">
-        <div><div class="keys__numbers" aria-hidden="true">${numbers}</div><div class="tray tray--words">${words}</div></div>
-        <span class="silk keys__label keys__label--words">words</span>
-        <div class="tray">${sentences}</div>
-        <span class="silk keys__label">sentences</span>
-        <div class="tray">${paragraphs}</div>
-        <span class="silk keys__label">paragraphs</span>
+        <div class="keys__row keys__row--words"><div><div class="keys__numbers" aria-hidden="true">${numbers}</div><div class="tray tray--words">${words}</div></div><span class="silk keys__label">words</span></div>
+        <div class="keys__row"><div class="tray">${sentences}</div><span class="silk keys__label">sentences</span></div>
+        <div class="keys__row"><div class="tray">${paragraphs}</div><span class="silk keys__label">paragraphs</span></div>
       </div>
       <div class="device__footer">
         <div class="tray tray--single">${key('key--icon', 'Preferences', '', settingsIcon())}</div>

@@ -39,7 +39,7 @@ Input type comes from `PointerEvent.pointerType`, not a media query, so hybrid d
 | ---------------------------------- | ------------------------------------------------------------------------------------------------ |
 | Hover over a key                   | Selects it (and the keys before it in its group); display updates                                |
 | Move through the gaps between keys | Keeps the current selection; no flicker                                                          |
-| Click                              | Copies the current selection; shows confirmation                                                 |
+| Click                              | Copies the current selection; shows confirmation. A mouse press doesn't move focus into the grid, so leaving afterwards still clears |
 | Pointer leaves the key grid        | Clears the selection, **unless** the grid has keyboard focus (then the keyboard selection stays) |
 
 Pen input acts like a mouse only when it hovers (a `pointermove` without buttons pressed arrives before the press). Otherwise it follows the touch rules, so an Apple Pencil tap doesn't copy without a preview.
@@ -62,14 +62,14 @@ Semantics are built in M3 together with the pointer UI, not added later.
 
 - **Structure:** the key grid is a `role="listbox"` labelled "Amount to copy", containing three `role="group"`s ("Words", "Sentences", "Paragraphs") of `role="option"`s. Each option's accessible name is its amount ("3 sentences"). The current option has `aria-selected="true"`.
 - **One tab stop, roving `tabindex`:** DOM focus moves to the option itself, so the focus ring is drawn on the focused key. **Selection follows focus.**
-- **Entering the grid:** on focus, the selection is restored to the last selection, or 1 word if there was none.
+- **Entering the grid:** on focus, the selection is restored to the last selection, or 1 word if there was none. The tab stop follows the last selection made by any input, so Tab after hovering 3 paragraphs lands on 3 paragraphs.
 - **Up/Down:** move between rows in this order: the word row (one row), sentence keys 1–5, paragraph keys 1–4. Moving back up into the word row restores the last word count.
 - **Left/Right:** in the word row, change the word count. In other rows they do nothing.
 - **Home/End:** go to the first option (1 word) or the last (4 paragraphs).
 - **Enter or Space:** copy. Because selection already follows focus, Space has no selecting job to do. A visually hidden hint attached with `aria-describedby` says "Press Enter to copy".
 - **Escape:** clears the selection; focus stays on the grid.
 - **Announcements:** a visually hidden `role="status"` region announces only copy results and errors ("Copied 3 sentences", "Couldn't copy"). The display itself is **not** a live region. Otherwise every mouse hover, and the idle ticker, would flood screen-reader users. Selection changes are announced through focus, by the option names.
-- **Not by color alone:** lit keys use the accent fill, and the key at the end of the selection carries a notch (design.md), meeting WCAG 1.4.1.
+- **Not by color alone:** lit keys use the accent fill. For keyboard selections the key at the end carries a notch, alongside the focus ring (design.md); under the mouse the pointer marks the end. The display always states the amount in text, meeting WCAG 1.4.1.
 - **Touch copy key:** a native `<button>` with `aria-label` "Copy N <unit>". It is hidden from the accessibility tree while there is no selection.
 
 ## Text generation
@@ -85,7 +85,7 @@ Semantics are built in M3 together with the pointer UI, not added later.
 
 ## Clipboard
 
-`copy(text)` calls `navigator.clipboard.writeText`. If that is unavailable or rejects, it falls back to a hidden `<textarea>` + `document.execCommand('copy')`. If both fail, the display and the status region say "Couldn't copy", and the text appears in a selectable box so the user can copy it by hand.
+`copy(text)` calls `navigator.clipboard.writeText`. If that is unavailable or rejects, it falls back to a hidden `<textarea>` + `document.execCommand('copy')`. If both fail, the display and the status region say "Couldn't copy", and the text appears in a selectable box so the user can copy it by hand. The box is overlaid on the bottom of the device (it must not shift the keys under the pointer), takes focus with its text selected, and closes on blur or Escape (focus returns to the grid).
 
 **Keep the user activation.** Safari only allows clipboard writes during the click/keypress that triggered them. Text must be generated **synchronously** inside the event handler, and nothing may be awaited before `writeText` (no `await import()`, no timers). The Data tab already meets this because its values are generated before the click, as previews.
 

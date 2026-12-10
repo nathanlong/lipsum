@@ -127,12 +127,8 @@
     box-shadow var(--release);
 }
 
-.key:hover,
-.key.is-hover {
-  background:
-    var(--grain-surface) 0 0 / var(--grain-surface-size),
-    linear-gradient(160deg, color-mix(in oklab, var(--tile-hi), white 5%), var(--tile-lo));
-}
+/* No hover style on the tile: hovering selects, and the lit caps are the
+   only hover indication. */
 
 /*
  * The raised cap. Two parts, like a molded keycap:

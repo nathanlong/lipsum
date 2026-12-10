@@ -1,7 +1,34 @@
 /*
  * Device composition: how the materials assemble into the instrument
- * (spec/design.md → Anatomy). M3 adds viewport fitting and behavior.
+ * (spec/design.md → Anatomy).
  */
+
+/* The page is a table with one device on it, centered; it never scrolls. */
+body:has(> #app) {
+  height: 100dvh;
+  overflow: hidden;
+}
+
+#app {
+  height: 100%;
+  display: grid;
+  place-items: center;
+}
+
+.noscript {
+  padding: 24px;
+  text-align: center;
+}
+
+/* Options are divs in a listbox: no text selection while sweeping the keys. */
+.keys {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.wordmark {
+  margin: 0;
+}
 
 .device {
   width: 384px;
@@ -17,12 +44,16 @@
   padding: 0 4px;
 }
 
-/* Key trays on the left, silkscreen group labels on the right. */
+/* Key groups: trays on the left, silkscreen group labels on the right. */
 .keys {
+  display: grid;
+  row-gap: 14px;
+}
+
+.keys__row {
   display: grid;
   grid-template-columns: 1fr 64px;
   column-gap: 12px;
-  row-gap: 14px;
   align-items: start;
 }
 
@@ -30,7 +61,7 @@
   padding-top: 4px;
 }
 
-.keys__label--words {
+.keys__row--words .keys__label {
   padding-top: 26px;
 }
 
@@ -71,4 +102,35 @@
 /* A tray holding a single key (preferences, copy). */
 .tray--single {
   width: max-content;
+}
+
+/*
+ * Shown only when both clipboard paths fail. Overlaid on the bottom of the
+ * device so the keys don't shift under the pointer.
+ */
+.manual-copy {
+  position: absolute;
+  z-index: 2;
+  inset: auto 16px 16px;
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px 12px;
+  border-radius: var(--radius-tray);
+  background: linear-gradient(170deg, var(--metal-hi), var(--metal-lo));
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.35);
+}
+
+.manual-copy[hidden] {
+  display: none;
+}
+
+.manual-copy__text {
+  width: 100%;
+  resize: none;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--radius-display);
+  font: 13px / 1.4 var(--font-silk);
+  color: var(--display-ink);
+  background: var(--display-bg);
 }

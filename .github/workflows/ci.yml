@@ -23,4 +23,16 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
-      # Playwright e2e + axe job is added in M3 (spec/plan.md).
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium firefox webkit
+      # Builds and serves the production bundle itself (playwright.config.ts).
+      - run: npm run e2e
