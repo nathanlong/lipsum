@@ -135,3 +135,28 @@
   background: color-mix(in oklab, red, transparent 80%);
   font-weight: 500;
 }
+
+/* The case: a fixed-size shell, and SW1 on a scrap of PCB. */
+.bench-case {
+  margin-bottom: 16px;
+}
+
+.bench-pcb {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  border-radius: 6px;
+  background: var(--pcb);
+}
+
+.bench-pcb .sw1 {
+  width: 56px;
+  height: 56px;
+}
+
+.bench-case-key {
+  position: relative;
+  width: 180px;
+  height: 40px;
+}

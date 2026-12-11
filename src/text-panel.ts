@@ -62,8 +62,11 @@ export function textPanelMarkup(): string {
 }
 
 interface TextOptions {
-  /** Must be synchronous: it runs inside the click/keypress (see clipboard.ts). */
-  generateText: (selection: Selection) => string;
+  /**
+   * Must be synchronous: it runs inside the click/keypress (see clipboard.ts).
+   * Null while the active firmware is still loading: nothing is copied.
+   */
+  generateText: (selection: Selection) => string | null;
   /** The round touch copy key, which lives in the device footer. */
   copyWrap: HTMLElement;
   copyButton: HTMLButtonElement;
@@ -168,7 +171,9 @@ export function mountTextPanel(
 
   function copy(sel: Selection) {
     // Generate and start the clipboard write synchronously, inside the event.
-    ctx.copy(generateText(sel), amountLabel(sel), () =>
+    const text = generateText(sel);
+    if (text === null) return; // the firmware is loading; the display says so
+    ctx.copy(text, amountLabel(sel), () =>
       (optionFor(state.selection ?? entry(state, last)) ?? options[0])?.focus(),
     );
   }

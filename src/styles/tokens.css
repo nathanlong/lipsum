@@ -93,6 +93,26 @@
   --cast: light-dark(rgb(0 0 0 / 0.35), rgb(0 0 0 / 0.65));
   --drop: light-dark(rgb(0 0 0 / 0.18), rgb(0 0 0 / 0.5));
 
+  /* Internals (spec/extras.md → Look). Decorative, except --pocket under
+     the close case label. Silver: bright machined aluminum. Graphite: dark
+     anodizing, with chamfers cut back to bare metal. */
+  --tray-floor-hi: light-dark(#c8c9c6, #2d2e31);
+  --tray-floor-lo: light-dark(#b4b5b2, #242528);
+  --toolpath: light-dark(rgb(255 255 255 / 0.08), rgb(255 255 255 / 0.035));
+  /* A touch lighter than the mockup's #aaaba8, so close case keeps 4.5:1. */
+  --pocket: light-dark(#b9bab7, #1c1d1f);
+  --pocket-shade: light-dark(rgb(0 0 0 / 0.32), rgb(0 0 0 / 0.7));
+  --chamfer: light-dark(rgb(255 255 255 / 0.7), rgb(196 198 202 / 0.5));
+  --engrave: light-dark(rgb(0 0 0 / 0.34), rgb(255 255 255 / 0.16));
+  --pcb: #161616;
+  --pcb-edge: #2b2b2b;
+  --pcb-silk: #e6e4dc;
+  --pcb-trace: rgb(255 255 255 / 0.07);
+  --kapton: rgb(240 196 60 / 0.72);
+  --flex: #c27420;
+  --foil-hi: #d2d3d0;
+  --foil-lo: #a6a7a4;
+
   /* Grain: dark specks on light surfaces, light specks on dark ones */
   /* Grain tiles are drawn at one image pixel per *device* pixel, so each
      speck stays a single crisp dot on retina screens (see --dpr below). */

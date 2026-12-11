@@ -1,4 +1,5 @@
 import { CANONICAL_SENTENCE, CANONICAL_WORDS, WORDS } from './corpus.ts';
+import { type Firmware, firmwareText } from './firmware/engine.ts';
 import { pick, type Rng, randInt } from './rng.ts';
 
 export type Unit = 'words' | 'sentences' | 'paragraphs';
@@ -8,6 +9,11 @@ export interface GenerateOptions {
   startWithLorem?: boolean;
   /** Paragraphs only: wrap each in <p>…</p> (joined by single newlines). */
   htmlParagraphs?: boolean;
+  /**
+   * A loaded secret firmware (spec/extras.md): themed text instead of lorem.
+   * The object itself, since its content is a lazy chunk this module can't import.
+   */
+  firmware?: Firmware;
 }
 
 /** Inclusive length ranges, from spec/behavior.md → Text generation. */
@@ -32,7 +38,9 @@ export function generate(
   if (!Number.isInteger(count) || count < 1) {
     throw new RangeError(`count must be a positive integer, got ${count}`);
   }
-  const { startWithLorem = false, htmlParagraphs = false } = options;
+  const { startWithLorem = false, htmlParagraphs = false, firmware } = options;
+  // "Start with Lorem ipsum" is lorem's alone.
+  if (firmware) return firmwareText(firmware, unit, count, { htmlParagraphs }, rng);
 
   switch (unit) {
     case 'words':

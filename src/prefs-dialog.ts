@@ -3,18 +3,23 @@
  * Preferences). A native <dialog> opened with showModal() gives the focus
  * trap, Escape and the inert background. Changes apply immediately.
  */
-import { ACCENTS, type Prefs, THEMES } from './prefs.ts';
+import { ACCENTS, FIRMWARE_PREFS, type Prefs, THEMES } from './prefs.ts';
 
 export interface PrefsDialogOptions {
   /** The ⚙ key: opens the dialog and gets focus back when it closes. */
   opener: HTMLElement;
   prefs: Prefs;
   onChange: (prefs: Prefs) => void;
+  /**
+   * Whether the secret firmwares' chunk has loaded. The firmware row appears
+   * only once unlocked and loaded (spec/extras.md → Preferences panel).
+   */
+  firmwaresReady?: () => boolean;
 }
 
-const toggle = (name: keyof Prefs, label: string) => `
+const toggle = (name: keyof Prefs, label: string, note = '') => `
   <label class="prefs__row">
-    <span>${label}</span>
+    <span>${label}${note}</span>
     <span class="toggle">
       <input type="checkbox" role="switch" class="toggle__input" name="${name}" />
       <span class="toggle__thumb" aria-hidden="true"></span>
@@ -22,7 +27,7 @@ const toggle = (name: keyof Prefs, label: string) => `
   </label>`;
 
 const choices = (
-  name: 'theme' | 'accent',
+  name: 'theme' | 'accent' | 'firmware',
   legend: string,
   values: readonly string[],
   swatch = false,
@@ -53,8 +58,9 @@ export function prefsDialogMarkup(): string {
         </div>
         <section class="prefs__section" aria-labelledby="prefs-text">
           <h3 id="prefs-text" class="silk prefs__heading">text</h3>
-          ${toggle('startWithLorem', 'Start with “Lorem ipsum dolor sit amet…”')}
+          ${toggle('startWithLorem', 'Start with “Lorem ipsum dolor sit amet…”', ' <span class="prefs__note" data-lorem-only hidden>(lorem only)</span>')}
           ${toggle('htmlParagraphs', 'Wrap paragraphs in &lt;p&gt; tags')}
+          <div data-firmware-row hidden>${choices('firmware', 'firmware', FIRMWARE_PREFS)}</div>
         </section>
         <section class="prefs__section" aria-labelledby="prefs-look">
           <h3 id="prefs-look" class="silk prefs__heading">look</h3>
@@ -71,7 +77,7 @@ export function prefsDialogMarkup(): string {
 
 export function mountPrefsDialog(
   root: HTMLElement,
-  { opener, prefs, onChange }: PrefsDialogOptions,
+  { opener, prefs, onChange, firmwaresReady = () => false }: PrefsDialogOptions,
 ) {
   root.insertAdjacentHTML('beforeend', prefsDialogMarkup());
   const dialog = root.querySelector<HTMLDialogElement>('[data-prefs]');
@@ -80,13 +86,19 @@ export function mountPrefsDialog(
 
   let current = { ...prefs };
   const input = (name: string) => form.elements.namedItem(name);
+  const firmwareRow = form.querySelector<HTMLElement>('[data-firmware-row]');
+  const loremOnly = form.querySelector<HTMLElement>('[data-lorem-only]');
 
   function render() {
+    // Not rendered at all while locked: no empty slot or disabled control gives it away.
+    const firmwares = current.unlocked && firmwaresReady();
+    if (firmwareRow) firmwareRow.hidden = !firmwares;
+    if (loremOnly) loremOnly.hidden = !firmwares;
     for (const name of ['startWithLorem', 'htmlParagraphs', 'sounds'] as const) {
       const el = input(name);
       if (el instanceof HTMLInputElement) el.checked = current[name];
     }
-    for (const name of ['theme', 'accent'] as const) {
+    for (const name of ['theme', 'accent', 'firmware'] as const) {
       const group = input(name);
       if (group instanceof RadioNodeList) group.value = current[name];
     }
@@ -101,6 +113,8 @@ export function mountPrefsDialog(
       theme: value('theme') as Prefs['theme'],
       accent: value('accent') as Prefs['accent'],
       sounds: checked('sounds'),
+      unlocked: current.unlocked,
+      firmware: current.unlocked ? (value('firmware') as Prefs['firmware']) : 'lorem',
     };
     onChange({ ...current });
   });
@@ -119,5 +133,12 @@ export function mountPrefsDialog(
   dialog.addEventListener('close', () => opener.focus());
 
   render();
-  return { dialog };
+  return {
+    dialog,
+    /** Preferences changed elsewhere (SW1), or the firmwares finished loading. */
+    update(next: Prefs) {
+      current = { ...next };
+      render();
+    },
+  };
 }

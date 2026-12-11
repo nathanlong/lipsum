@@ -6,6 +6,7 @@
  */
 import '../styles/main.css';
 import './bench.css';
+import { applyPlacement, type Box, caseMarkup, layoutCase } from '../case/internals.ts';
 import { checkIcon, settingsIcon } from '../icons.ts';
 import { contrast, parseRgb } from './contrast.ts';
 import { ACCENTS, type Accent, PAIRS, THEMES, type Theme } from './pairs.ts';
@@ -126,6 +127,34 @@ function controls(): string {
   </div>`;
 }
 
+/* The case: internals in a sample single-column layout, then the controls. */
+const CASE_SIZE = { w: 384, h: 708 };
+const b = (x: number, y: number, w: number, h: number): Box => ({ x, y, w, h });
+const CASE_LAYOUT = layoutCase({
+  size: CASE_SIZE,
+  header: b(24, 24, 336, 32),
+  tablist: b(220, 24, 140, 32),
+  display: b(24, 70, 336, 56),
+  keys: b(24, 142, 336, 484),
+  data: null,
+  footer: b(24, 634, 336, 62),
+  prefs: b(24, 637, 56, 56),
+  knob: null,
+});
+
+function caseBench(): string {
+  const sw1 = (label: string, cls = '', attrs = '') =>
+    `<div><p class="silk bench-caption">sw1 ${label}</p><div class="bench-pcb"><button type="button" class="sw1 ${cls}" aria-label="SW1, ${label}"${attrs}><span class="sw1__cap"></span></button></div></div>`;
+  return `
+    <div class="case bench-case" data-case="open" style="width: ${CASE_SIZE.w}px; height: ${CASE_SIZE.h}px">
+      <div class="shell" data-bench-shell><div class="shell__floor"></div>${caseMarkup()}</div>
+    </div>
+    <div class="chassis bench-surface bench-controls">
+      ${sw1('rest')}${sw1('pressed', 'is-pressed')}${sw1('focus', 'is-focus')}${sw1('disabled', '', ' aria-disabled="true"')}
+      <div><p class="silk bench-caption">open case key (focused)</p><div class="bench-case-key"><button type="button" class="case-key silk is-focus">open the case<span aria-hidden="true"> ↵</span></button></div></div>
+    </div>`;
+}
+
 function panel(theme: Theme): string {
   return `
     <section class="bench-panel" data-theme="${theme}" data-accent="orange" aria-labelledby="h-${theme}">
@@ -134,6 +163,7 @@ function panel(theme: Theme): string {
       <h3 class="bench-h3">keys × states</h3>${matrix()}
       <h3 class="bench-h3">display</h3>${displays()}
       <h3 class="bench-h3">switch · knob · led</h3>${controls()}
+      <h3 class="bench-h3">case internals</h3>${caseBench()}
       <h3 class="bench-h3">contrast (measured from live CSS)</h3>
       <div class="bench-contrast" data-contrast></div>
     </section>`;
@@ -176,6 +206,14 @@ function render() {
       <p class="silk">DevTools → Rendering: emulate reduced motion, more contrast and forced colors.</p>
     </header>
     <div class="bench-panels">${THEMES.map(panel).join('')}</div>`;
+
+  for (const shell of root.querySelectorAll<HTMLElement>('[data-bench-shell]')) {
+    applyPlacement(shell, CASE_LAYOUT);
+    const text = shell.querySelector('[data-case-text]');
+    const tag = shell.querySelector('[data-case-tag]');
+    if (text) text.textContent = 'Quest firmware';
+    if (tag) tag.textContent = '3/5';
+  }
 
   const sections = [...root.querySelectorAll<HTMLElement>('.bench-panel')];
   for (const radio of root.querySelectorAll<HTMLInputElement>('input[name="accent"]')) {

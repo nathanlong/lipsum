@@ -14,6 +14,7 @@ Served at **https://nathan-long.com/lipsum/** from GitHub Pages: the project pag
 | [data.md](data.md)                 | The **Data** tab: fake names, contact info and addresses                                     |
 | [accessibility.md](accessibility.md) | Accessibility audit: automated checks, findings, the manual VoiceOver script            |
 | [plan.md](plan.md)                 | Development milestones, in order, with done criteria                                         |
+| [extras.md](extras.md)             | Easter eggs beyond v1: open the case (internals, secret firmwares), M10                      |
 | [future.md](future.md)             | Ideas beyond the initial build: records, configurable counts, more data types, other locales |
 
 ## Decisions so far
@@ -26,7 +27,7 @@ Served at **https://nathan-long.com/lipsum/** from GitHub Pages: the project pag
 | Touch          | Tapping selects an amount (shown on the display) and raises a round accent-colored **copy** key that makes the intent explicit. The device always fits the screen, so drag-to-select never fights page scrolling |
 | v1 scope       | Preferences, keyboard/screen-reader support, offline/installable (PWA)                                                                                                                                           |
 | Counts         | 5 words / 5 sentences / 4 paragraphs as the default layout. Making them configurable is a future idea                                                                                                            |
-| Lengths        | Sentences are 6–14 words; paragraphs are 4–7 sentences                                                                                                                                                           |
+| Lengths        | Sentences are 6–14 words; paragraphs are 4–7 sentences. The secret firmwares' templates may run to 16 words ([extras.md](extras.md))                                                                             |
 | Words output   | Title Case (every word capitalized), no trailing punctuation                                                                                                                                                     |
 | Icon / favicon | Nathan designs them during M7 (PWA); placeholders until then                                                                                                                                                     |
 | Analytics      | None                                                                                                                                                                                                             |

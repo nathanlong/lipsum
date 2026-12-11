@@ -96,6 +96,67 @@ export function screwDrop() {
 }
 
 /**
+ * The front panel unlatching (spec/extras.md → Opening): a low sine thump
+ * under a short burst of low-passed noise, about 120 ms.
+ */
+export function caseUnlatch() {
+  try {
+    ctx ??= new AudioContext();
+    if (ctx.state === 'suspended') void ctx.resume();
+    const t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    osc.frequency.setValueAtTime(vary(95, PITCH_SPREAD), t);
+    osc.frequency.exponentialRampToValueAtTime(55, t + 0.12);
+    const thump = ctx.createGain();
+    thump.gain.setValueAtTime(0.0001, t);
+    thump.gain.exponentialRampToValueAtTime(0.5, t + 0.006);
+    thump.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+    osc.connect(thump).connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + 0.13);
+
+    const length = Math.ceil(ctx.sampleRate * 0.06);
+    const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 700;
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.22, t);
+    env.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+    source.connect(filter).connect(env).connect(ctx.destination);
+    source.start(t);
+  } catch {
+    // No audio available: decoration only.
+  }
+}
+
+/** The front panel seating again: a short, low clack. */
+export function caseClack() {
+  try {
+    ctx ??= new AudioContext();
+    if (ctx.state === 'suspended') void ctx.resume();
+    const t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(vary(420, PITCH_SPREAD), t);
+    osc.frequency.exponentialRampToValueAtTime(160, t + 0.05);
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.0001, t);
+    env.gain.exponentialRampToValueAtTime(0.28, t + 0.003);
+    env.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+    osc.connect(env).connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + 0.07);
+  } catch {
+    // No audio available: decoration only.
+  }
+}
+
+/**
  * Click sounds for ordinary controls (the ⚙ key, the preferences panel):
  * a press on pointer-down or key-down, a release on pointer-up or key-up.
  * `selector` picks which elements inside `root` count as controls.

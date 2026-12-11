@@ -103,3 +103,5 @@ The semantics were built in M3. This milestone is the audit pass.
 ## Beyond v1
 
 M0–M9 is the initial build. Records and other ideas are collected in [future.md](future.md).
+
+**M10 — Open the case** (easter egg: internals, secret firmwares) is specified in [extras.md](extras.md#m10--open-the-case).

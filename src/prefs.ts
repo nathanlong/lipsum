@@ -11,6 +11,9 @@ export const THEMES = ['system', 'silver', 'graphite'] as const;
 export const ACCENTS = ['orange', 'navy', 'ochre'] as const;
 export type ThemePref = (typeof THEMES)[number];
 export type AccentPref = (typeof ACCENTS)[number];
+/** lorem plus the secret firmwares, in SW1's order (spec/extras.md). */
+export const FIRMWARE_PREFS = ['lorem', 'service', 'quest', 'hacker', 'painter'] as const;
+export type FirmwarePref = (typeof FIRMWARE_PREFS)[number];
 
 export interface Prefs {
   startWithLorem: boolean;
@@ -18,6 +21,10 @@ export interface Prefs {
   theme: ThemePref;
   accent: AccentPref;
   sounds: boolean;
+  /** The secret firmwares, unlocked by the first press of SW1 (spec/extras.md). */
+  unlocked: boolean;
+  /** Always lorem while locked. */
+  firmware: FirmwarePref;
 }
 
 export const DEFAULTS: Readonly<Prefs> = Object.freeze({
@@ -26,6 +33,8 @@ export const DEFAULTS: Readonly<Prefs> = Object.freeze({
   theme: 'system',
   accent: 'orange',
   sounds: true,
+  unlocked: false,
+  firmware: 'lorem',
 });
 
 /** Page background per forced theme: the browser chrome color (theme-color). */
@@ -47,12 +56,16 @@ export function validate(raw: unknown): Prefs {
   if (r.version !== VERSION) return { ...DEFAULTS };
   const bool = (key: keyof Prefs) =>
     typeof r[key] === 'boolean' ? (r[key] as boolean) : (DEFAULTS[key] as boolean);
+  const unlocked = r.unlocked === true;
   return {
     startWithLorem: bool('startWithLorem'),
     htmlParagraphs: bool('htmlParagraphs'),
     theme: isOneOf(THEMES, r.theme) ? r.theme : DEFAULTS.theme,
     accent: isOneOf(ACCENTS, r.accent) ? r.accent : DEFAULTS.accent,
     sounds: bool('sounds'),
+    unlocked,
+    // A secret firmware only counts once unlocked.
+    firmware: unlocked && isOneOf(FIRMWARE_PREFS, r.firmware) ? r.firmware : 'lorem',
   };
 }
 

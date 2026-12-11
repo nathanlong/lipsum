@@ -81,7 +81,7 @@ body:has(> #app) {
    footer's controls line up under their panel. Keep the min-width in step
    with WIDE_QUERY in src/tabs.ts (tests/tabs.test.ts). */
 @media (min-width: 860px) and (min-height: 561px) {
-  .device[data-layout='wide'] {
+  [data-layout='wide'] .device {
     width: auto;
     padding: 26px 28px 22px;
     grid-template-columns: 336px 352px;
@@ -438,7 +438,7 @@ body:has(> #app) {
     margin: -2px;
   }
 
-  .device[data-tab='data'] {
+  [data-tab='data'] .device {
     min-height: 368px;
   }
 
@@ -639,6 +639,11 @@ body:has(> #app) {
 .toggle:has(:focus-visible) {
   outline: 2px solid var(--focus);
   outline-offset: 3px;
+}
+
+/* "(lorem only)" beside Start with Lorem ipsum, once the secret firmwares are unlocked. */
+.prefs__note {
+  color: var(--ink-silk);
 }
 
 /* Radio choices: tiles in one tray. The selected tile latches down and its

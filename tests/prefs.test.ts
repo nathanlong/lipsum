@@ -31,6 +31,8 @@ const custom: Prefs = {
   theme: 'graphite',
   accent: 'navy',
   sounds: false,
+  unlocked: true,
+  firmware: 'quest',
 };
 
 describe('defaults', () => {
@@ -41,6 +43,8 @@ describe('defaults', () => {
       theme: 'system',
       accent: 'orange',
       sounds: true,
+      unlocked: false,
+      firmware: 'lorem',
     });
   });
 });
@@ -59,6 +63,27 @@ describe('validate', () => {
     expect(
       validate({ version: 1, ...custom, theme: 'neon', sounds: 'yes', accent: 'ochre' }),
     ).toEqual({ ...custom, theme: 'system', sounds: true, accent: 'ochre' });
+  });
+
+  it('loads v1 data saved before the secret firmwares existed', () => {
+    const { unlocked: _u, firmware: _f, ...old } = custom;
+    expect(validate({ version: 1, ...old })).toEqual({
+      ...old,
+      unlocked: false,
+      firmware: 'lorem',
+    });
+  });
+
+  it('replaces an invalid unlock or firmware', () => {
+    expect(validate({ version: 1, ...custom, firmware: 'pirate' }).firmware).toBe('lorem');
+    expect(validate({ version: 1, ...custom, unlocked: 'yes' }).unlocked).toBe(false);
+  });
+
+  it('ignores a secret firmware while locked (spec/extras.md → Prefs storage)', () => {
+    expect(validate({ version: 1, ...custom, unlocked: false }).firmware).toBe('lorem');
+    const { unlocked: _u, ...noUnlock } = custom;
+    expect(validate({ version: 1, ...noUnlock }).firmware).toBe('lorem');
+    expect(validate({ version: 1, ...custom }).firmware).toBe('quest');
   });
 
   it('drops unknown fields', () => {

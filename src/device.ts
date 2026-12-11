@@ -8,14 +8,22 @@
  *   manual-copy fallback;
  * - layout: both panels side by side when they fit (WIDE_QUERY), otherwise
  *   one at a time behind an ARIA tab switch, mirrored in the URL hash;
- * - fitting to the viewport, input detection, the idle ticker and the screws.
+ * - fitting to the viewport, input detection, the idle ticker and the screws;
+ * - the case (spec/extras.md): a back shell under the front plate. When the
+ *   screws are out (or from the keyboard-only "open the case" key) the plate
+ *   slides away and shows the internals.
  *
- * The Data panel is a separate chunk, loaded the first time it's shown.
+ * The Data panel and the case's internals are separate chunks, loaded the
+ * first time they're needed.
  */
+
+import type { CaseApi } from './case/index.ts';
 import { copyText } from './clipboard.ts';
 import { CANONICAL_SENTENCE } from './corpus.ts';
 import type { DataPanel } from './data/panel.ts';
+import { GLYPHS } from './data/scramble.ts';
 import { checkIcon, settingsIcon } from './icons.ts';
+import type { FirmwarePref } from './prefs.ts';
 import type { Selection } from './selection.ts';
 import {
   initialTab,
@@ -39,6 +47,10 @@ export const SCREW_TURN = { min: 45, max: 75 } as const;
 export const SCREW_CLICKS = [5, 6] as const;
 /** How long a falling screw takes to leave the panel. */
 export const SCREW_FALL_MS = 650;
+/** The keyboard key turns out the remaining screws this far apart. */
+export const SCREW_STAGGER_MS = 120;
+/** How long the boot message names a saved secret firmware. */
+export const BOOT_MS = 2500;
 
 export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -73,9 +85,27 @@ export interface PanelContext {
   fit(): void;
 }
 
+/** The secret firmwares, as the case and display see them (main.ts owns prefs and the chunk). */
+export interface CaseFirmware {
+  /** Start loading the firmware chunk (once); resolves whether it loaded. */
+  load(): Promise<boolean>;
+  ready(): boolean;
+  /** lorem while locked. */
+  current(): FirmwarePref;
+  /** SW1: the next firmware, saved. The first press also unlocks. */
+  step(): { firmware: FirmwarePref; firstUnlock: boolean };
+}
+
+/** "quest" → "Quest firmware". */
+export const firmwareName = (firmware: FirmwarePref) =>
+  `${firmware.charAt(0).toUpperCase()}${firmware.slice(1)} firmware`;
+
 export interface DeviceOptions {
-  /** Must be synchronous: it runs inside the click/keypress (see clipboard.ts). */
-  generateText: (selection: Selection) => string;
+  /**
+   * Must be synchronous: it runs inside the click/keypress (see clipboard.ts).
+   * Null while the active firmware's chunk is still loading: nothing is copied.
+   */
+  generateText: (selection: Selection) => string | null;
   /** Keys went down or came back up (for key-click sounds). */
   onPress?: (phase: 'down' | 'up') => void;
   /** A screw turned one click, or fell out (for sounds). */
@@ -84,6 +114,49 @@ export interface DeviceOptions {
   loadData?: () => Promise<typeof import('./data/panel.ts')>;
   /** Show this tab instead of the hash / stored one (icon renders). */
   tab?: Tab;
+  /** The case's own sounds (the unlatch thunk, the closing clack). */
+  onCase?: (event: 'unlatch' | 'close') => void;
+  /** The secret firmwares. Without them the case can't open (icon renders). */
+  firmware?: CaseFirmware;
+  /** Shown on load for BOOT_MS when a saved secret firmware is active. */
+  bootMessage?: string;
+  /** The idle ticker's text: the active firmware's. */
+  tickerText?: () => string | undefined;
+  /** Loads the case chunk (injectable for tests). */
+  loadCase?: () => Promise<typeof import('./case/index.ts')>;
+}
+
+/**
+ * Scramble an element's text into `target`, like the data tapes redraw
+ * (src/data/scramble.ts). Instant under reduced motion.
+ */
+export function scrambleInto(el: HTMLElement, target: string, duration = 360) {
+  stopScramble(el);
+  if (reducedMotion()) {
+    el.textContent = target;
+    return;
+  }
+  const start = performance.now();
+  const frame = () => {
+    const settled = Math.floor(((performance.now() - start) / duration) * target.length);
+    let out = '';
+    for (let i = 0; i < target.length; i++) {
+      const ch = target[i] as string;
+      out +=
+        i < settled || ch === ' ' ? ch : (GLYPHS[Math.floor(Math.random() * GLYPHS.length)] ?? ch);
+    }
+    el.textContent = out;
+    if (settled >= target.length) stopScramble(el);
+  };
+  el.dataset.scrambleTimer = String(window.setInterval(frame, 45));
+  frame();
+}
+
+/** Stop a scramble in progress (before writing the element's text directly). */
+export function stopScramble(el: HTMLElement) {
+  const timer = Number(el.dataset.scrambleTimer);
+  if (timer) clearInterval(timer);
+  delete el.dataset.scrambleTimer;
 }
 
 const screws = () =>
@@ -102,7 +175,10 @@ const tabButton = (tab: Tab) => {
 
 export function deviceMarkup(): string {
   return `
-    <div class="chassis device" data-device>
+    <div class="case" data-device>
+    <div class="shell" data-shell inert><div class="shell__floor"></div></div>
+    <div class="chassis device" data-front>
+      <span class="chassis__lift" aria-hidden="true"></span>
       ${screws()}
       <header class="device__header">
         <h1 class="wordmark">lipsum</h1>
@@ -143,6 +219,8 @@ export function deviceMarkup(): string {
         <label class="silk" for="manual-copy-text">couldn’t copy: select and copy this text</label>
         <textarea id="manual-copy-text" class="manual-copy__text" readonly rows="4"></textarea>
       </div>
+      <button type="button" class="case-key silk" data-case-key>open the case<span aria-hidden="true"> ↵</span></button>
+    </div>
     </div>
     <div role="status" class="visually-hidden" data-status></div>`;
 }
@@ -156,7 +234,11 @@ export function mountDevice(root: HTMLElement, options: DeviceOptions) {
     if (!el) throw new Error(`missing ${sel}`);
     return el;
   };
+  /** The case: the element that's zoomed to fit, holding the shell and the front plate. */
   const device = q('[data-device]');
+  const front = q('[data-front]');
+  const shell = q('[data-shell]');
+  const caseKey = q<HTMLButtonElement>('[data-case-key]');
   const display = q('[data-display]');
   const displayText = q('[data-display-text]');
   const displayTag = q('[data-display-tag]');
@@ -182,6 +264,11 @@ export function mountDevice(root: HTMLElement, options: DeviceOptions) {
   let active: Tab = tab;
   let confirmTimer: number | undefined;
   let idle = false;
+  /** The boot message is showing (spec/extras.md → Boot message). */
+  let booting = options.bootMessage !== undefined;
+  /** The active secret firmware's chunk: loading keeps the Text keys from copying. */
+  let firmwareStatus: 'ready' | 'loading' | 'error' = 'ready';
+  let caseOpen = false;
 
   const describe = (panel: Tab) => (isShown(panel) ? (describers[panel]?.() ?? null) : null);
   const current = () => describe(active) ?? describe(active === 'text' ? 'data' : 'text');
@@ -198,8 +285,21 @@ export function mountDevice(root: HTMLElement, options: DeviceOptions) {
 
   function render() {
     if (confirmTimer !== undefined) return; // the confirmation is showing
+    stopScramble(displayText);
     display.removeAttribute('data-state');
     display.querySelector('.display__ticker')?.remove();
+    if (booting && options.bootMessage) {
+      displayText.className = 'display__text';
+      displayText.textContent = options.bootMessage;
+      showTag(undefined);
+      return;
+    }
+    if (firmwareStatus === 'loading') {
+      displayText.className = 'display__text display__dim';
+      displayText.textContent = 'Loading…';
+      showTag(undefined);
+      return;
+    }
     const content = current();
     if (content) {
       displayText.className = content.dim ? 'display__text display__dim' : 'display__text';
@@ -208,7 +308,7 @@ export function mountDevice(root: HTMLElement, options: DeviceOptions) {
       return;
     }
     displayText.className = 'display__text display__dim';
-    displayText.textContent = hint();
+    displayText.textContent = firmwareStatus === 'error' ? 'Couldn’t load firmware' : hint();
     showTag(undefined);
     if (idle) {
       // Screensaver: the readable text stays (visually hidden) for screen
@@ -217,7 +317,7 @@ export function mountDevice(root: HTMLElement, options: DeviceOptions) {
       const ticker = document.createElement('span');
       ticker.className = 'display__ticker';
       ticker.setAttribute('aria-hidden', 'true');
-      ticker.textContent = `${CANONICAL_SENTENCE} ${CANONICAL_SENTENCE}`;
+      ticker.textContent = options.tickerText?.() ?? `${CANONICAL_SENTENCE} ${CANONICAL_SENTENCE}`;
       display.append(ticker);
     }
   }
@@ -241,6 +341,7 @@ export function mountDevice(root: HTMLElement, options: DeviceOptions) {
     if ('vibrate' in navigator) navigator.vibrate(8);
     manual.hidden = true;
     endConfirmation();
+    stopScramble(displayText);
     display.querySelector('.display__ticker')?.remove();
     display.dataset.state = 'copied';
     displayText.className = 'display__text';
@@ -484,6 +585,8 @@ export function mountDevice(root: HTMLElement, options: DeviceOptions) {
   }
   function goIdle() {
     const busy =
+      caseOpen ||
+      booting ||
       current() !== null ||
       confirmTimer !== undefined ||
       !manual.hidden ||
@@ -504,32 +607,155 @@ export function mountDevice(root: HTMLElement, options: DeviceOptions) {
   }
   scheduleIdle();
 
+  // Boot message: names a saved secret firmware for BOOT_MS, then scrambles to
+  // the resting prompt. Only deliberate input skips it; a stray mouse movement
+  // shouldn't hide it before anyone reads it.
+  function endBoot() {
+    if (!booting) return;
+    booting = false;
+    clearTimeout(bootTimer);
+    for (const type of BOOT_SKIP) document.removeEventListener(type, endBoot, true);
+    render();
+    if (confirmTimer === undefined && !idle)
+      scrambleInto(displayText, displayText.textContent ?? '');
+  }
+  const BOOT_SKIP = ['pointerdown', 'keydown', 'touchstart'] as const;
+  const bootTimer = booting ? window.setTimeout(endBoot, BOOT_MS) : undefined;
+  if (booting) {
+    for (const type of BOOT_SKIP) document.addEventListener(type, endBoot, true);
+  }
+
   // Click a screw and it turns counter-clockwise, backing out a little each
   // time; on its 5th or 6th click it pops out and falls off the panel, leaving
-  // an empty hole. Decoration only: mouse and touch, never a tab stop.
-  for (const screw of device.querySelectorAll<HTMLElement>('.screw')) {
+  // an empty hole. With all four out the case opens; closing it puts them back.
+  // Mouse and touch only, never a tab stop (the keyboard has its own key).
+  const allScrews = [...front.querySelectorAll<HTMLElement>('.screw')];
+  /** Each screw's progress: reset when the case closes and they go back in. */
+  const screwState = new Map<HTMLElement, { needed: number; clicks: number; turn: number }>();
+  const freshScrew = () => ({
+    needed: SCREW_CLICKS[Math.floor(Math.random() * SCREW_CLICKS.length)] ?? 5,
+    clicks: 0,
+    turn: 0,
+  });
+  for (const screw of allScrews) {
     const head = screw.querySelector<HTMLElement>('.screw__head');
     if (!head) continue;
-    const needed = SCREW_CLICKS[Math.floor(Math.random() * SCREW_CLICKS.length)] ?? 5;
-    let clicks = 0;
-    let turn = 0;
+    screwState.set(screw, freshScrew());
     screw.addEventListener('pointerdown', (e) => {
-      if (e.button !== 0 || screw.dataset.out !== undefined) return;
+      const state = screwState.get(screw);
+      if (e.button !== 0 || !state || screw.dataset.out !== undefined) return;
       e.preventDefault(); // no focus change, no text selection
-      clicks++;
-      turn -= SCREW_TURN.min + Math.random() * (SCREW_TURN.max - SCREW_TURN.min);
-      screw.dataset.turn = turn.toFixed(1);
-      head.style.setProperty('--turn', `${turn.toFixed(1)}deg`);
-      head.style.setProperty('--out', String(clicks / needed));
-      if (clicks < needed) {
+      prepareCase(); // load the internals and firmwares while the screws come out
+      state.clicks++;
+      state.turn -= SCREW_TURN.min + Math.random() * (SCREW_TURN.max - SCREW_TURN.min);
+      screw.dataset.turn = state.turn.toFixed(1);
+      head.style.setProperty('--turn', `${state.turn.toFixed(1)}deg`);
+      head.style.setProperty('--out', String(state.clicks / state.needed));
+      if (state.clicks < state.needed) {
         onScrew?.('turn');
         return;
       }
-      screw.dataset.out = '';
-      onScrew?.('drop');
-      dropScrew(screw, head);
+      removeScrew(screw);
     });
   }
+
+  /** All four back in, done up: the plate is going back on. */
+  function replaceScrews() {
+    for (const screw of allScrews) {
+      const head = screw.querySelector<HTMLElement>('.screw__head');
+      if (!head) continue;
+      for (const a of head.getAnimations({ subtree: true })) a.cancel();
+      head.hidden = false;
+      head.style.removeProperty('--turn');
+      head.style.removeProperty('--out');
+      delete screw.dataset.out;
+      delete screw.dataset.turn;
+      screwState.set(screw, freshScrew());
+    }
+  }
+
+  /** Out it comes: the drop sound and tumble. The case opens once all four are out. */
+  function removeScrew(screw: HTMLElement) {
+    const head = screw.querySelector<HTMLElement>('.screw__head');
+    if (!head || screw.dataset.out !== undefined) return;
+    screw.dataset.out = '';
+    onScrew?.('drop');
+    dropScrew(screw, head);
+    if (allScrews.every((s) => s.dataset.out !== undefined)) {
+      window.setTimeout(() => void openCase(), reducedMotion() ? 150 : SCREW_FALL_MS);
+    }
+  }
+
+  /* ── The case (spec/extras.md) ─────────────────────────────────────── */
+
+  const loadCase = options.loadCase ?? (() => import('./case/index.ts'));
+  let caseApi: CaseApi | null = null;
+  let casePromise: Promise<CaseApi | null> | null = null;
+
+  /** Start loading the case and the firmwares (once). Null if the case can't load. */
+  function prepareCase(): Promise<CaseApi | null> {
+    const firmware = options.firmware;
+    if (!firmware) return Promise.resolve(null);
+    void firmware.load();
+    casePromise ??= loadCase().then(
+      (module) => {
+        caseApi = module.mountCase({
+          device,
+          front,
+          shell,
+          firmware,
+          zoom: () => Number(device.style.zoom) || 1,
+          announce,
+          sound: (event) => options.onCase?.(event),
+          beforeClose: replaceScrews,
+          onOpenChange(open) {
+            caseOpen = open;
+            if (open) {
+              manual.hidden = true;
+              endConfirmation();
+              booting = false;
+              idle = false;
+              render();
+            } else {
+              scheduleIdle();
+            }
+          },
+          focusAfterClose() {
+            const panel = wide ? panels.text : panels[tab];
+            const stop = panel.querySelector<HTMLElement>('[tabindex="0"]');
+            (stop ?? (wide ? null : tabs[tab]))?.focus();
+          },
+        });
+        return caseApi;
+      },
+      () => {
+        casePromise = null; // try again next time
+        return null;
+      },
+    );
+    return casePromise;
+  }
+
+  /** Open the case, if it loads (otherwise the screws are simply out, as before). */
+  async function openCase() {
+    const api = await prepareCase();
+    if (api && !caseOpen) await api.open();
+  }
+
+  // Keyboard-only: shown only while focused (like a skip link), last in the
+  // front plate's tab order. Turns out the remaining screws, then opens.
+  caseKey.hidden = !options.firmware;
+  caseKey.addEventListener('click', () => {
+    prepareCase();
+    const left = allScrews.filter((s) => s.dataset.out === undefined);
+    if (left.length === 0) {
+      void openCase();
+      return;
+    }
+    left.forEach((screw, i) => {
+      window.setTimeout(() => removeScrew(screw), reducedMotion() ? 0 : i * SCREW_STAGGER_MS);
+    });
+  });
   function dropScrew(screw: HTMLElement, head: HTMLElement) {
     const gone = () => {
       head.hidden = true;
@@ -604,5 +830,35 @@ export function mountDevice(root: HTMLElement, options: DeviceOptions) {
   });
   for (const el of [display, panels.text, panels.data]) resized.observe(el);
 
-  return { fitToViewport, prefsButton, knob, selectText: text.select };
+  const keysList = q('[data-keys]');
+  return {
+    fitToViewport,
+    prefsButton,
+    knob,
+    shell,
+    selectText: text.select,
+    /**
+     * The active secret firmware (null for lorem): the Text keys' accessible
+     * name says so, since the boot message isn't announced.
+     */
+    setFirmware(firmware: FirmwarePref | null) {
+      keysList.setAttribute(
+        'aria-label',
+        firmware && firmware !== 'lorem'
+          ? `Amount to copy, ${firmware} firmware`
+          : 'Amount to copy',
+      );
+    },
+    /** Whether the active firmware's chunk is loading, loaded, or failed. */
+    setFirmwareStatus(next: 'ready' | 'loading' | 'error') {
+      if (next === firmwareStatus) return;
+      firmwareStatus = next;
+      if (next === 'loading') keysList.setAttribute('aria-disabled', 'true');
+      else keysList.removeAttribute('aria-disabled');
+      if (next === 'error') announce('Couldn’t load firmware');
+      render();
+    },
+    /** Open the case (tests, and the keyboard key). */
+    openCase,
+  };
 }

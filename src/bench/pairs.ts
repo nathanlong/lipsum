@@ -34,6 +34,8 @@ export const PAIRS: readonly Pair[] = [
   { label: 'Focus ring on key tile (dark end)', fg: '--focus', bg: '--tile-lo', min: 3 },
   { label: 'Focus ring vs chassis (light end)', fg: '--focus', bg: '--metal-hi', min: 3 },
   { label: 'Focus ring vs chassis (dark end)', fg: '--focus', bg: '--metal-lo', min: 3 },
+  // The case (spec/extras.md → Controls): close case is printed in a pocket.
+  { label: 'Close case label on pocket', fg: '--ink-silk', bg: '--pocket', min: 4.5 },
   { label: 'Lit vs unlit cap (cap top)', fg: '--accent', bg: '--cap-hi', min: 3, accent: true },
   { label: 'Lit vs unlit cap (cap bottom)', fg: '--accent', bg: '--cap-lo', min: 3, accent: true },
 ];
