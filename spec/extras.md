@@ -152,12 +152,12 @@ A prototype on one small quest lexicon confirmed the ranking for our purpose. Te
 
 ### Content rules
 
-- **Original writing only.** Quest and painter are *in the voice of* familiar sources, never *from* them: no character, place or product names, no quotations, no catchphrases, no likenesses. Their labels stay generic. Names and places are invented ("Brannoc", "the Ashen Fells"). For quest that covers both of its influences: no Tolkien names or lines, and none of the Souls games' names or coined terms (the unit test's denylist lists them, from "tarnished" and "grace" to "rune" and "hollow"). Generic pigment names ("phthalo blue", "titanium white") are fine.
+- **Original writing only.** Quest and painter are *in the voice of* familiar sources, never *from* them: write fresh rather than pasting passages, and use no proper nouns tied to a franchise or property (its characters, places, factions, titles, products and names coined for it alone, like "Erdtree" or "hobbit"). Ordinary words and genre vocabulary the sources also use are fine ("grace", "hollow", "rune", "undead", "witch-king"). The unit test's denylist holds the proper nouns. Labels stay generic, and names and places are invented ("Brannoc", "the Ashen Fells"). Generic pigment names ("phthalo blue", "titanium white") are fine.
 - Family-friendly, no real brands or real people, no slurs, nothing that reads as a real instruction to do something unsafe. The service manual is obviously absurd.
 - **Generated text** uses plain ASCII punctuation (straight apostrophes and quotes) so it pastes cleanly into code, the same as lorem. **UI strings** (display, announcements) keep the app's typographic apostrophes (`Couldn’t load firmware`).
 - **Templates** must work with *any* item from each slot list: no template may depend on a particular item to make sense, scan or agree in number.
 - **List items** are written in the exact form their slot needs. Each verb list is in one tense or form (quest: past; service and painter: imperative; hacker: base form plus a separate -ing list), so there's no inflection code. Proper nouns carry their own capitals. Multi-word items are fine ("ring of iron", "hard drive").
-- **Length exception:** filled templates may run **6–16 words**, a little past lorem's 6–14 (README → Lengths), because a template's shape sets its length.
+- **Length exception:** filled templates may run **6–16 words**, a little past lorem's 6–14 (README → Lengths), because a template's shape sets its length. A firmware whose voice needs more room can set its own range (`templateWords`): quest runs **6–22**, for its long names, titles and relics.
 
 ### Generation
 

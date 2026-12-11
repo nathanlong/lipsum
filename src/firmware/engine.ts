@@ -29,6 +29,11 @@ export interface Firmware<S extends string = string> {
   articles: Readonly<Record<string, 'a' | 'an'>>;
   /** Extra single words for the word keys. */
   extraWords?: readonly string[];
+  /**
+   * Its own range for a filled template, when its voice needs longer
+   * sentences than TEMPLATE_WORDS (quest's descriptive names and relics).
+   */
+  templateWords?: { readonly min: number; readonly max: number };
 }
 
 export type FirmwareUnit = 'words' | 'sentences' | 'paragraphs';

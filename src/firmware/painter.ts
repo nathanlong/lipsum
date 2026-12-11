@@ -1,7 +1,6 @@
 /**
- * Painter: a gentle TV painting lesson. Written fresh: no names, quotes or
- * catchphrases from any real show. Pigment names are generic
- * (spec/extras.md → Content rules).
+ * Painter: a gentle TV painting lesson. Written fresh, with no names from
+ * any real show. Pigment names are generic (spec/extras.md → Content rules).
  */
 import type { Firmware } from './engine.ts';
 
