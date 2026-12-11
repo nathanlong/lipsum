@@ -12,7 +12,7 @@ import {
   TemplateBag,
   wordList,
 } from '../src/firmware/engine.ts';
-import { FIRMWARES } from '../src/firmware/index.ts';
+import { DATA_VOICES, FIRMWARES } from '../src/firmware/index.ts';
 import { generate, PARAGRAPH_SENTENCES } from '../src/generator.ts';
 import { FIRMWARE_PREFS } from '../src/prefs.ts';
 import { seeded } from '../src/rng.ts';
@@ -90,6 +90,15 @@ const DENYLIST = [
   /\blordran\b/i,
   /anor londo/i,
   /\bfirelink\b/i,
+  // Fictional companies (the hacker data voice's outfits stay clear of them)
+  /\bcyberdyne\b/i,
+  /\btyrell\b/i,
+  /\bencom\b/i,
+  /\binitech\b/i,
+  /\bhooli\b/i,
+  /\bellingson\b/i,
+  /\bweyland\b/i,
+  /\be corp\b/i,
   // Painter and hacker
   /\bbob ross\b/i,
   /joy of painting/i,
@@ -168,6 +177,12 @@ describe.each(ALL.map((fw) => [fw.id, fw] as const))('%s content', (_, fw) => {
 
   it('stays clear of proper nouns from its sources', () => {
     const text = [...fw.templates, ...itemsOf(fw), ...(fw.extraWords ?? [])].join('\n');
+    for (const pattern of DENYLIST) expect(text).not.toMatch(pattern);
+  });
+
+  it('keeps its Data voice clear of proper nouns from its sources', () => {
+    const voice = DATA_VOICES[fw.id];
+    const text = JSON.stringify(voice);
     for (const pattern of DENYLIST) expect(text).not.toMatch(pattern);
   });
 

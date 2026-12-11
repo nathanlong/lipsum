@@ -206,3 +206,32 @@ for (const scheme of ['light', 'dark'] as const) {
     expect(violations).toEqual([]);
   });
 }
+
+test('the Data rows speak the active firmware, and switch with SW1', async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) < 860, 'needs both panels on screen');
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      'lipsum:prefs',
+      JSON.stringify({ version: 1, unlocked: true, firmware: 'quest' }),
+    ),
+  );
+  await open(page);
+  const email = page.locator('.key--row[data-type="email"]');
+  const named = (host: RegExp) =>
+    expect(email).toHaveAttribute('aria-label', new RegExp(`^Email, [a-z._0-9]+@${host.source}`));
+  // A quest hold under a reserved domain; the phone keeps its fiction range.
+  await named(
+    /(harrowmere|emberhold|hourspire|thornwood|caerodhrain|weepingwold|ashenfells|drownedvale)\.example\./,
+  );
+  await expect(page.locator('.key--row[data-type="phone"]')).toHaveAttribute(
+    'aria-label',
+    /^Phone, \(\d{3}\) 555-01\d{2}$/,
+  );
+
+  // SW1: quest → hacker, and every row changes voice.
+  await unscrewAll(page);
+  await isOpen(page);
+  await sw1(page).click();
+  await expect(status(page)).toHaveText('Hacker firmware');
+  await named(/(mainframe|grid|backdoor|sysop|rootshell|zeroday|bbs|wetware)\.example\./);
+});

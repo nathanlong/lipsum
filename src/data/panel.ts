@@ -15,6 +15,8 @@ import { SCRAMBLE_MS, scrambleFrame, settledAt } from './scramble.ts';
 export interface DataPanel {
   describe(): DisplayContent | null;
   shuffle(): void;
+  /** New values for every row if the firmware's data voice changed. */
+  refresh(): void;
 }
 
 /** Shortest time a row stays down, so even a quick tap reads as a press. */
@@ -59,6 +61,8 @@ export function mountDataPanel(root: HTMLElement, ctx: PanelContext): DataPanel 
   /** The latest scramble per row; an older one stops when it sees a newer. */
   const runs = new Map<HTMLButtonElement, number>();
 
+  /** The voice the rows were last filled in (spec/data.md → Firmware voices). */
+  let voice = ctx.dataVoice();
   let hovered: HTMLButtonElement | null = null;
   let focused: HTMLButtonElement | null = null;
   let pressed: HTMLButtonElement | null = null;
@@ -73,7 +77,7 @@ export function mountDataPanel(root: HTMLElement, ctx: PanelContext): DataPanel 
   function setValue(row: HTMLButtonElement, delay = 0) {
     const type = typeOf.get(row);
     if (!type) return;
-    const value = type.generate(Math.random);
+    const value = type.generate(Math.random, voice);
     values.set(row, value);
     row.setAttribute('aria-label', spoken(type, value));
     const tape = row.querySelector<HTMLElement>('.tape__value');
@@ -101,6 +105,13 @@ export function mountDataPanel(root: HTMLElement, ctx: PanelContext): DataPanel 
       requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
+  }
+
+  function refresh() {
+    const next = ctx.dataVoice();
+    if (next === voice) return;
+    voice = next;
+    shuffle();
   }
 
   function shuffle() {
@@ -254,5 +265,5 @@ export function mountDataPanel(root: HTMLElement, ctx: PanelContext): DataPanel 
 
   for (const row of rows) setValue(row);
   render();
-  return { describe, shuffle };
+  return { describe, shuffle, refresh };
 }

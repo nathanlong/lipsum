@@ -13,7 +13,7 @@ The visual direction was worked out on a design canvas, with desktop and mobile 
 | Trigger | **Pointer:** the fourth screw falling out. **Keyboard:** a keyboard-only **open the case** key that's reachable only by tabbing and visible only while focused (see *Keyboard path*). |
 | Reveal | The front panel **slides** off the bottom of the viewport. It crossfades only under reduced motion. |
 | Internals | Each part sits under the control it serves (see *What's under what*). They fill exactly the chassis's box, so nothing reflows and the device doesn't refit. |
-| Secret firmwares | Four: **service**, **quest**, **hacker**, **painter**, plus the normal **lorem**. They have generic names and are written fresh. |
+| Secret firmwares | Four: **service**, **quest**, **hacker**, **painter**, plus the normal **lorem**. They have generic names and are written fresh. Each also gives the Data rows its own voice (data.md → Firmware voices). |
 | Text strategy | **Sentence templates** with slots filled from themed lists (the faker / Tracery model): flavored nonsense, not sense. **Salad with rules** (themed words, at least one proper noun per sentence) is the per-firmware fallback, built from the same lists. |
 | Unlock | The **first press of SW1** with the case open unlocks the secret firmwares, both immediately and on every later load (saved in prefs). Opening the case alone doesn't unlock anything. There's no keep switch. |
 | Choosing a firmware | SW1 steps through the firmwares while the case is open. Once unlocked, a **firmware** row also appears in the preferences. The choice is always saved. |

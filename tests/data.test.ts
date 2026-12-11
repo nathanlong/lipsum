@@ -2,17 +2,20 @@ import { describe, expect, it } from 'vitest';
 import {
   company,
   DATA_TYPES,
+  type DataVoice,
   EMAIL_DOMAINS,
   fullAddress,
   isDeniedCompany,
   makeAddress,
   makePerson,
   phone,
+  placesOf,
   slug,
 } from '../src/data/generators.ts';
 import { FIRST_NAMES, LAST_NAMES } from '../src/data/names.ts';
 import { PLACES } from '../src/data/places.ts';
 import { COMPANY_ADJECTIVES, COMPANY_NOUNS } from '../src/data/words.ts';
+import { DATA_VOICES } from '../src/firmware/index.ts';
 import { seeded } from '../src/rng.ts';
 
 const SAMPLES = 2000;
@@ -161,5 +164,106 @@ describe('data types', () => {
         expect(value.split('\n').length, type.id).toBe(type.id === 'full-address' ? 2 : 1);
       }
     }
+  });
+});
+
+/** Codes a real US state, territory, military post office or Canadian province uses. */
+// biome-ignore format: a compact list
+const REAL_CODES = new Set([
+  ...PLACES.map((p) => p.state),
+  'AS', 'GU', 'MP', 'PR', 'VI', 'AA', 'AE', 'AP', 'FM', 'MH', 'PW',
+  'AB', 'BC', 'MB', 'NB', 'NL', 'NS', 'NT', 'NU', 'ON', 'PE', 'QC', 'SK', 'YT',
+]);
+
+const voiceStrings = (v: DataVoice) => [
+  ...v.first,
+  ...v.last,
+  ...v.hosts,
+  ...[v.company, v.jobTitle, v.street, v.unit].flatMap((p) => [
+    ...p.templates,
+    ...Object.values(p.slots).flat(),
+  ]),
+  ...placesOf(v).map((p) => p.city),
+];
+
+describe.each(Object.entries(DATA_VOICES))('%s data voice', (id, voice) => {
+  it('has 20+ unique first and last names that make clean emails', () => {
+    for (const list of [voice.first, voice.last]) {
+      expect(list.length).toBeGreaterThanOrEqual(20);
+      expect(new Set(list).size).toBe(list.length);
+      for (const name of list) expect(slug(name).length, name).toBeGreaterThan(1);
+    }
+  });
+
+  it('is ASCII, with every template slot defined and every slot used', () => {
+    for (const text of voiceStrings(voice)) expect(text, id).toMatch(/^[ -~]+$/);
+    for (const pattern of [voice.company, voice.jobTitle, voice.street, voice.unit]) {
+      const used = new Set(
+        pattern.templates.flatMap((t) => [...t.matchAll(/\{([a-z#]+)\}/g)].map((m) => m[1])),
+      );
+      for (const slot of used) {
+        if (slot !== '#' && slot !== 'n')
+          expect(pattern.slots, slot).toHaveProperty(slot as string);
+      }
+      for (const slot of Object.keys(pattern.slots)) expect(used, slot).toContain(slot);
+    }
+  });
+
+  it('emails stay on the reserved example domains', () => {
+    for (const p of samples((r) => makePerson(r, voice))) {
+      const [, domain = ''] = p.email.split('@');
+      expect(domain).toMatch(/^[a-z]+\.example\.(com|net|org)$/);
+      expect(voice.hosts).toContain(domain.split('.')[0]);
+    }
+  });
+
+  it('phone numbers are unchanged: 555-0100 to 555-0199', () => {
+    for (const p of samples((r) => makePerson(r, voice))) {
+      expect(p.phone).toMatch(/^\(\d{3}\) 555-01\d{2}$/);
+    }
+  });
+
+  it('places are invented: unreal 2-letter codes, 5-digit ZIPs, one prefix per state', () => {
+    const places = placesOf(voice);
+    expect(places.length).toBeGreaterThanOrEqual(12);
+    expect(new Set(places.map((p) => p.city)).size).toBe(places.length);
+    for (const [state, rows] of Object.entries(voice.places)) {
+      expect(state).toMatch(/^[A-Z]{2}$/);
+      expect(REAL_CODES.has(state), state).toBe(false);
+      for (const [, zip] of rows) expect(zip).toMatch(/^\d{5}$/);
+      expect(new Set(rows.map(([, zip]) => zip.slice(0, 3))).size, state).toBe(1);
+    }
+  });
+
+  it('every full address is two lines with a matching city/state/ZIP', () => {
+    const places = placesOf(voice);
+    for (const text of samples((r) => fullAddress(makeAddress(r, voice)))) {
+      const [line1 = '', line2 = '', extra] = text.split('\n');
+      expect(extra).toBeUndefined();
+      expect(line1.length).toBeGreaterThan(0);
+      const match = /^(.+), ([A-Z]{2}) (\d{5})$/.exec(line2);
+      expect(match, line2).not.toBeNull();
+      const [, city, state, zip] = match ?? [];
+      expect(places).toContainEqual({ city, state, zip });
+    }
+  });
+
+  it('no company is a well-known brand', () => {
+    for (const p of samples((r) => makePerson(r, voice))) {
+      expect(isDeniedCompany(p.company), p.company).toBe(false);
+    }
+  });
+
+  it('every data type gives a value in this voice', () => {
+    const rng = seeded(5);
+    for (const type of DATA_TYPES) {
+      const value = type.generate(rng, voice);
+      expect(value.length, type.id).toBeGreaterThan(0);
+      expect(value.split('\n').length, type.id).toBe(type.id === 'full-address' ? 2 : 1);
+    }
+    const names = samples((r) => makePerson(r, voice));
+    expect(names.every((p) => voice.first.includes(p.first) && voice.last.includes(p.last))).toBe(
+      true,
+    );
   });
 });

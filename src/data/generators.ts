@@ -1,5 +1,7 @@
 /**
  * Fake US data (spec/data.md). Pure: all randomness comes from `rng`.
+ * A secret firmware swaps in its own voice (DataVoice): the same shapes,
+ * flavored lists, invented places (spec/data.md → Firmware voices).
  *
  * Built on two entities, a person and an address; each single-value type
  * picks one field from a freshly made entity. Safety rules, tested:
@@ -8,7 +10,7 @@
  */
 import { pick, type Rng, randInt } from '../rng.ts';
 import { FIRST_NAMES, LAST_NAMES } from './names.ts';
-import { PLACES } from './places.ts';
+import { PLACES, type Place } from './places.ts';
 import {
   AREA_CODES,
   BRAND_DENY_LIST,
@@ -28,6 +30,55 @@ export const EMAIL_DOMAINS = ['example.com', 'example.net', 'example.org'] as co
 export const PHONE_LINES = { min: 100, max: 199 } as const;
 /** Share of streets that get an apartment, suite or unit. */
 export const UNIT_CHANCE = 0.2;
+
+/** Filled by `fill`: `{slot}` picks from `slots`; `{#}` is 1–9999, `{n}` 1–24. */
+export interface Pattern {
+  templates: readonly string[];
+  slots: Readonly<Record<string, readonly string[]>>;
+}
+
+/**
+ * A firmware's data: the lists a person and an address are built from.
+ * Phone numbers don't change, and email stays on the reserved domains.
+ */
+export interface DataVoice {
+  first: readonly string[];
+  last: readonly string[];
+  /** Email hosts under the reserved domains: "harrowmere" → harrowmere.example.org. */
+  hosts: readonly string[];
+  company: Pattern;
+  jobTitle: Pattern;
+  street: Pattern;
+  unit: Pattern;
+  /**
+   * Invented places by state: a code of two capitals that no real state or
+   * province uses, then [city, ZIP] pairs whose ZIPs share one 3-digit prefix.
+   */
+  places: Readonly<Record<string, readonly (readonly [city: string, zip: string])[]>>;
+}
+
+export function fill(pattern: Pattern, rng: Rng): string {
+  return pick(rng, pattern.templates).replace(/\{([a-z#]+)\}/g, (_, slot: string) => {
+    if (slot === '#') return String(randInt(rng, 1, 9999));
+    if (slot === 'n') return String(randInt(rng, 1, 24));
+    const items = pattern.slots[slot];
+    if (!items) throw new Error(`No slot {${slot}}`);
+    return pick(rng, items);
+  });
+}
+
+const voicePlaces = new WeakMap<DataVoice, Place[]>();
+/** A voice's places as {city, state, zip} triples. */
+export function placesOf(voice: DataVoice): readonly Place[] {
+  let places = voicePlaces.get(voice);
+  if (!places) {
+    places = Object.entries(voice.places).flatMap(([state, rows]) =>
+      rows.map(([city, zip]) => ({ city, state, zip })),
+    );
+    voicePlaces.set(voice, places);
+  }
+  return places;
+}
 
 export interface Person {
   first: string;
@@ -56,7 +107,7 @@ export const slug = (name: string) =>
 
 const twoDigits = (rng: Rng) => String(randInt(rng, 10, 99));
 
-function email(rng: Rng, first: string, last: string): string {
+function email(rng: Rng, first: string, last: string, hosts?: readonly string[]): string {
   const f = slug(first);
   const l = slug(last);
   const local = pick(rng, [
@@ -65,7 +116,8 @@ function email(rng: Rng, first: string, last: string): string {
     () => `${f[0]}${l}`,
     () => `${f}_${l}${twoDigits(rng)}`,
   ])();
-  return `${local}@${pick(rng, EMAIL_DOMAINS)}`;
+  const domain = pick(rng, EMAIL_DOMAINS);
+  return `${local}@${hosts ? `${pick(rng, hosts)}.${domain}` : domain}`;
 }
 
 export function phone(rng: Rng): string {
@@ -104,16 +156,16 @@ export function jobTitle(rng: Rng): string {
   return parts.join(' ');
 }
 
-export function makePerson(rng: Rng): Person {
-  const first = pick(rng, FIRST_NAMES);
-  const last = pick(rng, LAST_NAMES);
+export function makePerson(rng: Rng, voice?: DataVoice): Person {
+  const first = pick(rng, voice?.first ?? FIRST_NAMES);
+  const last = pick(rng, voice?.last ?? LAST_NAMES);
   return {
     first,
     last,
-    email: email(rng, first, last),
+    email: email(rng, first, last, voice?.hosts),
     phone: phone(rng),
-    company: company(rng),
-    jobTitle: jobTitle(rng),
+    company: voice ? fill(voice.company, rng) : company(rng),
+    jobTitle: voice ? fill(voice.jobTitle, rng) : jobTitle(rng),
   };
 }
 
@@ -125,11 +177,13 @@ function unit(rng: Rng): string {
   ])();
 }
 
-export function makeAddress(rng: Rng): Address {
-  const street = `${randInt(rng, 1, 9999)} ${pick(rng, STREET_NAMES)} ${pick(rng, STREET_SUFFIXES)}`;
-  const place = pick(rng, PLACES);
+export function makeAddress(rng: Rng, voice?: DataVoice): Address {
+  const street = voice
+    ? fill(voice.street, rng)
+    : `${randInt(rng, 1, 9999)} ${pick(rng, STREET_NAMES)} ${pick(rng, STREET_SUFFIXES)}`;
+  const place = pick(rng, voice ? placesOf(voice) : PLACES);
   const address: Address = { street, city: place.city, state: place.state, zip: place.zip };
-  if (rng() < UNIT_CHANCE) address.unit = unit(rng);
+  if (rng() < UNIT_CHANCE) address.unit = voice ? fill(voice.unit, rng) : unit(rng);
   return address;
 }
 
@@ -144,7 +198,8 @@ export interface DataType {
   /** Lowercase, as printed on the row and spoken in "Copied email". */
   label: string;
   section: 'person' | 'address';
-  generate: (rng: Rng) => string;
+  /** With a voice, in the active firmware's voice (spec/data.md → Firmware voices). */
+  generate: (rng: Rng, voice?: DataVoice) => string;
 }
 
 export const DATA_TYPES: readonly DataType[] = [
@@ -152,8 +207,8 @@ export const DATA_TYPES: readonly DataType[] = [
     id: 'full-name',
     label: 'full name',
     section: 'person',
-    generate: (r) => {
-      const p = makePerson(r);
+    generate: (r, v) => {
+      const p = makePerson(r, v);
       return `${p.first} ${p.last}`;
     },
   },
@@ -161,31 +216,41 @@ export const DATA_TYPES: readonly DataType[] = [
     id: 'first-name',
     label: 'first name',
     section: 'person',
-    generate: (r) => makePerson(r).first,
+    generate: (r, v) => makePerson(r, v).first,
   },
-  { id: 'last-name', label: 'last name', section: 'person', generate: (r) => makePerson(r).last },
-  { id: 'email', label: 'email', section: 'person', generate: (r) => makePerson(r).email },
-  { id: 'phone', label: 'phone', section: 'person', generate: (r) => makePerson(r).phone },
-  { id: 'company', label: 'company', section: 'person', generate: (r) => makePerson(r).company },
+  {
+    id: 'last-name',
+    label: 'last name',
+    section: 'person',
+    generate: (r, v) => makePerson(r, v).last,
+  },
+  { id: 'email', label: 'email', section: 'person', generate: (r, v) => makePerson(r, v).email },
+  { id: 'phone', label: 'phone', section: 'person', generate: (r, v) => makePerson(r, v).phone },
+  {
+    id: 'company',
+    label: 'company',
+    section: 'person',
+    generate: (r, v) => makePerson(r, v).company,
+  },
   {
     id: 'job-title',
     label: 'job title',
     section: 'person',
-    generate: (r) => makePerson(r).jobTitle,
+    generate: (r, v) => makePerson(r, v).jobTitle,
   },
   {
     id: 'street',
     label: 'street',
     section: 'address',
-    generate: (r) => streetLine(makeAddress(r)),
+    generate: (r, v) => streetLine(makeAddress(r, v)),
   },
-  { id: 'city', label: 'city', section: 'address', generate: (r) => makeAddress(r).city },
-  { id: 'state', label: 'state', section: 'address', generate: (r) => makeAddress(r).state },
-  { id: 'zip', label: 'ZIP code', section: 'address', generate: (r) => makeAddress(r).zip },
+  { id: 'city', label: 'city', section: 'address', generate: (r, v) => makeAddress(r, v).city },
+  { id: 'state', label: 'state', section: 'address', generate: (r, v) => makeAddress(r, v).state },
+  { id: 'zip', label: 'ZIP code', section: 'address', generate: (r, v) => makeAddress(r, v).zip },
   {
     id: 'full-address',
     label: 'full address',
     section: 'address',
-    generate: (r) => fullAddress(makeAddress(r)),
+    generate: (r, v) => fullAddress(makeAddress(r, v)),
   },
 ];

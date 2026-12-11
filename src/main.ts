@@ -2,7 +2,7 @@ import './styles/main.css';
 import { applyAppearance } from './appearance.ts';
 import { type CaseFirmware, firmwareName, mountDevice } from './device.ts';
 import type { FirmwareId } from './firmware/engine.ts';
-import type { FIRMWARES } from './firmware/index.ts';
+import type { DATA_VOICES, FIRMWARES } from './firmware/index.ts';
 import { generate } from './generator.ts';
 import { FIRMWARE_PREFS, loadPrefs, type Prefs, savePrefs } from './prefs.ts';
 import { mountPrefsDialog } from './prefs-dialog.ts';
@@ -16,11 +16,13 @@ if (root) {
   /* The secret firmwares (spec/extras.md): a lazy chunk, loaded at startup
      once unlocked, or from the first screw turn. */
   let firmwares: typeof FIRMWARES | null = null;
+  let dataVoices: typeof DATA_VOICES | null = null;
   let firmwareLoad: Promise<boolean> | null = null;
   const loadFirmwares = () => {
     firmwareLoad ??= import('./firmware/index.ts').then(
       (module) => {
         firmwares = module.FIRMWARES;
+        dataVoices = module.DATA_VOICES;
         dialog?.update(prefs); // shows the firmware row
         device?.setFirmwareStatus('ready');
         return true;
@@ -71,6 +73,8 @@ if (root) {
       });
     },
     firmware,
+    dataVoice: () =>
+      prefs.firmware === 'lorem' ? undefined : dataVoices?.[prefs.firmware as FirmwareId],
     bootMessage:
       prefs.unlocked && prefs.firmware !== 'lorem' ? firmwareName(prefs.firmware) : undefined,
     tickerText: () => {

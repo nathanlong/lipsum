@@ -20,6 +20,7 @@
 import type { CaseApi } from './case/index.ts';
 import { copyText } from './clipboard.ts';
 import { CANONICAL_SENTENCE } from './corpus.ts';
+import type { DataVoice } from './data/generators.ts';
 import type { DataPanel } from './data/panel.ts';
 import { GLYPHS } from './data/scramble.ts';
 import { checkIcon, settingsIcon } from './icons.ts';
@@ -83,6 +84,8 @@ export interface PanelContext {
   /** Whether the panel is on screen (both are, in the wide layout). */
   isShown(panel: Tab): boolean;
   fit(): void;
+  /** The active firmware's data voice; undefined for lorem (or while it loads). */
+  dataVoice(): DataVoice | undefined;
 }
 
 /** The secret firmwares, as the case and display see them (main.ts owns prefs and the chunk). */
@@ -118,6 +121,8 @@ export interface DeviceOptions {
   onCase?: (event: 'unlatch' | 'close') => void;
   /** The secret firmwares. Without them the case can't open (icon renders). */
   firmware?: CaseFirmware;
+  /** The active firmware's Data voice (undefined: plain US data). */
+  dataVoice?: () => DataVoice | undefined;
   /** Shown on load for BOOT_MS when a saved secret firmware is active. */
   bootMessage?: string;
   /** The idle ticker's text: the active firmware's. */
@@ -448,6 +453,7 @@ export function mountDevice(root: HTMLElement, options: DeviceOptions) {
     lastPressTouch: () => lastPressTouch,
     isShown,
     fit: () => fitToViewport(),
+    dataVoice: () => options.dataVoice?.(),
   };
 
   const text = mountTextPanel(panels.text, context, {
@@ -848,6 +854,7 @@ export function mountDevice(root: HTMLElement, options: DeviceOptions) {
           ? `Amount to copy, ${firmware} firmware`
           : 'Amount to copy',
       );
+      data?.refresh(); // the Data rows switch voice
     },
     /** Whether the active firmware's chunk is loading, loaded, or failed. */
     setFirmwareStatus(next: 'ready' | 'loading' | 'error') {
@@ -856,6 +863,7 @@ export function mountDevice(root: HTMLElement, options: DeviceOptions) {
       if (next === 'loading') keysList.setAttribute('aria-disabled', 'true');
       else keysList.removeAttribute('aria-disabled');
       if (next === 'error') announce('Couldn’t load firmware');
+      if (next === 'ready') data?.refresh(); // its voice has arrived
       render();
     },
     /** Open the case (tests, and the keyboard key). */

@@ -82,6 +82,23 @@ One click copies one value. Each type is a row that shows its label and a **prev
 
 **Place table**: ~150 real `{city, state, zip}` triples covering all 50 states + DC. The streets are invented, so a generated full address is unlikely to match a real one.
 
+## Firmware voices
+
+A secret firmware (extras.md) changes the Data rows as well as the text. The labels and the shapes stay, so the values still paste into forms; the content takes the firmware's voice:
+
+| Firmware | Full name           | Company                           | Job title                     | Full address                                       |
+| -------- | ------------------- | --------------------------------- | ----------------------------- | -------------------------------------------------- |
+| service  | `Gus Gaskell`       | `Northside Spindle Service Depot` | `Returns Coordinator`         | `57 Commerce Boulevard`<br>`Ballast Bay, BZ 41751` |
+| quest    | `Aldmar Thornsworn` | `The Company of the Cracked Crown` | `Lamplighter of the Long Vigil` | `8379 Pilgrim Row`<br>`Candlemere, SB 60276`       |
+| hacker   | `Vex Vector`        | `Chrome Circuit Industries`       | `Encryption Breaker`          | `5486 Daemon Avenue`<br>`Bitwater, ZX 47202`       |
+| painter  | `Willow Meadowlark` | `Snowy Pine Canvas Co.`           | `Background Framer`           | `8379 Riverbend Court`<br>`Pine Haven, BV 15870`   |
+
+- **Unchanged:** phone numbers (same rules), and email domains. Emails gain a host from the firmware *under* a reserved domain (`tthornbride@drownedvale.example.com`), which is just as undeliverable.
+- **Invented places:** each voice has 12+ cities in 4–5 invented states. A state code is two capitals that no US state, territory, military post office or Canadian province uses. ZIPs are 5 digits, one 3-digit prefix per state, and a full address always has a matching triple from the voice's table.
+- **Data:** each voice is a `DataVoice` (`src/data/generators.ts`): first and last names (20+ each), email hosts, small template patterns for company, job title, street and unit (`{slot}`, `{#}` for 1–9999, `{n}` for 1–24), and the place table. They live with the firmwares in their lazy chunk (`src/firmware/data/`), exported as `DATA_VOICES`. Without the chunk, or on lorem, the rows use the US data.
+- **Switching:** when the firmware changes (SW1, the preferences row, or the chunk arriving after a load), every row gets a new value, staggered as the knob's shuffle.
+- **Tested:** the same safety rules as above for every voice, plus ASCII, slots, no brand names, and the firmware denylist (extras.md → Content rules).
+
 ## Generator design
 
 - `src/data/` holds the word lists (`names.ts`, `places.ts`, `words.ts`) and `generators.ts`; `panel.ts` is the UI.
